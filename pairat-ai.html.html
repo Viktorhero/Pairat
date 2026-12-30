@@ -1,0 +1,2563 @@
+<!DOCTYPE html>
+<html lang="ru" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>PAIRAT (Пайрат)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <script>
+    // Configure Tailwind dark mode and Inter font family
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            surface: {
+              950: '#09090b',
+              900: '#111114',
+              850: '#18181d',
+              800: '#202028',
+            },
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    /* Lock outer page against horizontal scroll, pinch zoom, and browser auto-zoom */
+    html,
+    body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      overscroll-behavior: none;
+      background-color: #09090b;
+      color: #f4f4f5;
+      -webkit-text-size-adjust: 100%;
+    }
+
+    /* Prevent zoom on iOS/Android inputs by keeping font-size >= 16px on mobile */
+    textarea,
+    input[type="text"],
+    input[type="password"],
+    select {
+      font-size: 16px;
+    }
+
+    @media (min-width: 768px) {
+      textarea,
+      input[type="text"],
+      input[type="password"],
+      select {
+        font-size: 14px;
+      }
+    }
+
+    /* Rotating Apple Intelligence-inspired RGB edge glow (active only while thinking/answering) */
+    @keyframes rgbSpinSlow {
+      0% {
+        transform: translate(-50%, -50%) rotate(0deg);
+      }
+      100% {
+        transform: translate(-50%, -50%) rotate(360deg);
+      }
+    }
+
+    @keyframes rgbSpinFast {
+      0% {
+        transform: translate(-50%, -50%) rotate(0deg) scale(1.04);
+      }
+      100% {
+        transform: translate(-50%, -50%) rotate(360deg) scale(1.04);
+      }
+    }
+
+    /* Smooth RGB highlight pulse when switching to pairat 1.1 pro owner beta */
+    @keyframes proOwnerRgbPulse {
+      0% {
+        opacity: 0;
+        transform: scale(0.985);
+      }
+      22% {
+        opacity: 1;
+        transform: scale(1.004);
+      }
+      70% {
+        opacity: 0.92;
+        transform: scale(1);
+      }
+      100% {
+        opacity: 0;
+        transform: scale(0.99);
+      }
+    }
+
+    #proOwnerBurst {
+      position: fixed;
+      inset: 0;
+      z-index: 42;
+      pointer-events: none;
+      opacity: 0;
+      border-radius: 36px;
+      padding: 6px;
+      background: conic-gradient(
+        from 0deg,
+        #38bdf8,
+        #818cf8,
+        #e879f9,
+        #fb7185,
+        #fbbf24,
+        #34d399,
+        #38bdf8
+      );
+      filter: blur(11px);
+      -webkit-mask:
+        linear-gradient(#000 0 0) content-box,
+        linear-gradient(#000 0 0);
+      -webkit-mask-composite: xor;
+      mask-composite: exclude;
+    }
+
+    #proOwnerBurst.is-bursting {
+      animation: proOwnerRgbPulse 1.35s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    #rgbGlowOverlay {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      pointer-events: none;
+      opacity: 0;
+      visibility: hidden;
+      overflow: hidden;
+      border-radius: 36px;
+      transition: opacity 0.25s ease, visibility 0.25s ease;
+      padding: 6px;
+      -webkit-mask:
+        linear-gradient(#000 0 0) content-box,
+        linear-gradient(#000 0 0);
+      -webkit-mask-composite: xor;
+      mask-composite: exclude;
+    }
+
+    #rgbGlowOverlay::after {
+      content: "";
+      position: fixed;
+      inset: 0;
+      border-radius: 36px;
+      pointer-events: none;
+      box-shadow:
+        inset 0 0 22px 3px rgba(129, 140, 248, 0.26),
+        inset 0 0 38px 6px rgba(232, 121, 249, 0.14);
+    }
+
+    #rgbGlowOverlay.is-active {
+      opacity: 1;
+      visibility: visible;
+    }
+
+    #rgbGlowRotor {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 220vmax;
+      height: 220vmax;
+      background: conic-gradient(
+        from 0deg,
+        #38bdf8,
+        #818cf8,
+        #e879f9,
+        #fb7185,
+        #fbbf24,
+        #34d399,
+        #38bdf8
+      );
+      filter: blur(10px);
+      animation: rgbSpinFast 2.6s linear infinite;
+      will-change: transform;
+    }
+
+    @keyframes fadeSlideUp {
+      from {
+        opacity: 0;
+        transform: translateY(6px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .msg-enter {
+      animation: fadeSlideUp 0.2s ease-out forwards;
+    }
+
+    @keyframes dotPulse {
+      0%, 80%, 100% {
+        transform: scale(0.7);
+        opacity: 0.4;
+      }
+      40% {
+        transform: scale(1.1);
+        opacity: 1;
+      }
+    }
+
+    /* Springy pop-out animation for model selector drawer */
+    @keyframes modelPanelSpringIn {
+      0% {
+        opacity: 0;
+        transform: translateY(10px) scale(0.95);
+      }
+      65% {
+        opacity: 1;
+        transform: translateY(-2px) scale(1.015);
+      }
+      100% {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    @keyframes sliderShimmer {
+      0% {
+        background-position: 0% 50%;
+      }
+      50% {
+        background-position: 100% 50%;
+      }
+      100% {
+        background-position: 0% 50%;
+      }
+    }
+
+    .model-panel-open {
+      animation: modelPanelSpringIn 0.34s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    }
+
+    .spring-slider-track {
+      background-size: 220% 220%;
+      animation: sliderShimmer 4s ease infinite;
+      transition: width 0.42s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.35s ease, box-shadow 0.35s ease;
+    }
+
+    .spring-thumb-pill {
+      transition: transform 0.44s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.3s ease, border-color 0.3s ease;
+    }
+
+    /* Escalating slider animations: red embers for MAX, cosmic nebula for The PAIRAT */
+    @keyframes emberPulse {
+      0%, 100% {
+        box-shadow: 0 0 12px rgba(239, 68, 68, 0.65), 0 0 24px rgba(249, 115, 22, 0.45);
+        filter: brightness(1);
+      }
+      50% {
+        box-shadow: 0 0 20px rgba(239, 68, 68, 0.95), 0 0 36px rgba(251, 146, 60, 0.75);
+        filter: brightness(1.18);
+      }
+    }
+
+    @keyframes cosmicDrift {
+      0% {
+        background-position: 0% 50%;
+        box-shadow: 0 0 16px rgba(56, 189, 248, 0.65), 0 0 30px rgba(192, 132, 252, 0.6);
+      }
+      50% {
+        background-position: 100% 50%;
+        box-shadow: 0 0 24px rgba(232, 121, 249, 0.9), 0 0 42px rgba(56, 189, 248, 0.85);
+      }
+      100% {
+        background-position: 0% 50%;
+        box-shadow: 0 0 16px rgba(56, 189, 248, 0.65), 0 0 30px rgba(192, 132, 252, 0.6);
+      }
+    }
+
+    @keyframes emberFloat {
+      0% {
+        transform: translateY(4px) scale(0.8);
+        opacity: 0;
+      }
+      35% {
+        opacity: 1;
+      }
+      100% {
+        transform: translateY(-16px) scale(1.15);
+        opacity: 0;
+      }
+    }
+
+    .fx-max-track {
+      animation: emberPulse 1.35s ease-in-out infinite;
+    }
+
+    .fx-cosmic-track {
+      background-size: 280% 280%;
+      animation: cosmicDrift 2.8s ease infinite;
+    }
+
+    .slider-fx-dot {
+      position: absolute;
+      border-radius: 9999px;
+      pointer-events: none;
+      animation: emberFloat 1.5s ease-out infinite;
+    }
+
+    .dot-1 {
+      animation: dotPulse 1.2s infinite ease-in-out 0s;
+    }
+    .dot-2 {
+      animation: dotPulse 1.2s infinite ease-in-out 0.16s;
+    }
+    .dot-3 {
+      animation: dotPulse 1.2s infinite ease-in-out 0.32s;
+    }
+
+    .thin-scroll::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+    .thin-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .thin-scroll::-webkit-scrollbar-thumb {
+      background: rgba(161, 161, 170, 0.22);
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+
+<body>
+  <!-- RGB Screen-Edge Glow (visible only while PAIRAT is thinking/replying) -->
+  <div id="rgbGlowOverlay" aria-hidden="true">
+    <div id="rgbGlowRotor"></div>
+  </div>
+  <!-- Smooth RGB burst when switching to pairat 1.1 pro owner beta -->
+  <div id="proOwnerBurst" aria-hidden="true"></div>
+
+  <!-- Root App Shell (dynamically matched to visualViewport height so keyboard never breaks layout) -->
+  <div id="appShell" class="relative flex w-full h-full overflow-hidden bg-surface-950">
+    <!-- Mobile Drawer Backdrop -->
+    <div
+      id="drawerBackdrop"
+      class="fixed inset-0 z-20 hidden bg-black/65 md:hidden"
+      aria-hidden="true"
+    ></div>
+
+    <!-- Left Slide-Out Drawer: Chats & Settings -->
+    <aside
+      id="leftDrawer"
+      class="fixed inset-y-0 left-0 z-30 flex w-80 max-w-[86vw] -translate-x-full flex-col border-r border-zinc-800/80 bg-surface-900 transition-transform duration-200 ease-out md:static md:w-72 md:shrink-0 md:translate-x-0"
+    >
+      <!-- Drawer Header -->
+      <div class="flex h-14 shrink-0 items-center justify-between border-b border-zinc-800/80 px-4">
+        <div class="flex items-center gap-2.5">
+          <!-- Ginger cat peeking behind a bone logo -->
+          <span class="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-zinc-800 bg-surface-950" aria-hidden="true">
+            <svg class="h-6 w-6" viewBox="0 0 32 32" fill="none">
+              <path d="M7 13L11 18L7 23" stroke="#f59e0b" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+              <path d="M25 13L21 18L25 23" stroke="#f59e0b" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+              <ellipse cx="16" cy="17" rx="6.5" ry="5.5" fill="#fb923c" />
+              <circle cx="13.8" cy="16.5" r="1.15" fill="#18181b" />
+              <circle cx="18.2" cy="16.5" r="1.15" fill="#18181b" />
+              <path d="M15 18.8L16 19.8L17 18.8" stroke="#18181b" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" />
+              <rect x="7" y="21.5" width="18" height="4.2" rx="2.1" fill="#f4f4f5" />
+              <circle cx="7.2" cy="21.5" r="2.1" fill="#f4f4f5" />
+              <circle cx="7.2" cy="25.7" r="2.1" fill="#f4f4f5" />
+              <circle cx="24.8" cy="21.5" r="2.1" fill="#f4f4f5" />
+              <circle cx="24.8" cy="25.7" r="2.1" fill="#f4f4f5" />
+            </svg>
+          </span>
+          <span class="text-sm font-semibold tracking-tight text-white">PAIRAT</span>
+          <span class="rounded bg-zinc-800 px-1.5 py-0.5 text-[11px] text-amber-300/90">Кот пират</span>
+        </div>
+        <button
+          id="closeDrawerBtn"
+          type="button"
+          aria-label="Закрыть меню"
+          class="flex h-8 w-8 items-center justify-center rounded-lg text-zinc-400 hover:bg-surface-850 hover:text-white md:hidden"
+        >
+          <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M18 6L6 18M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- New Chat Button -->
+      <div class="p-3 shrink-0">
+        <button
+          id="newChatBtn"
+          type="button"
+          class="flex w-full items-center justify-center gap-2 rounded-xl border border-zinc-700/80 bg-surface-850 px-3 py-2.5 text-sm font-medium text-zinc-100 hover:bg-surface-800 transition-colors"
+        >
+          <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 5v14M5 12h14" />
+          </svg>
+          <span>Новый чат</span>
+        </button>
+      </div>
+
+      <!-- Chats History List -->
+      <div class="flex-1 overflow-y-auto thin-scroll px-3 pb-2">
+        <div class="mb-1.5 px-1.5 text-[11px] font-medium uppercase tracking-wider text-zinc-500">
+          Чаты
+        </div>
+        <div id="chatsContainer" class="space-y-1"></div>
+      </div>
+
+      <!-- Settings Panel -->
+      <div class="shrink-0 space-y-3 border-t border-zinc-800/80 bg-surface-900 p-3.5 overflow-y-auto thin-scroll max-h-[54%]">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold uppercase tracking-wider text-zinc-400">Настройки</span>
+          <span class="text-[11px] text-zinc-500">PAIRAT</span>
+        </div>
+
+        <!-- Tab 1: General Settings -->
+        <div id="settingsGeneralPane" class="space-y-3">
+          <!-- Gear button to open dedicated Subscription Settings sub-page -->
+          <button
+            id="openSubSettingsBtn"
+            type="button"
+            class="flex w-full items-center justify-between gap-2 rounded-xl border border-zinc-700/80 bg-surface-850 px-3 py-2.5 text-xs font-medium text-zinc-100 hover:bg-surface-800 transition-colors"
+          >
+            <span class="flex items-center gap-2">
+              <svg class="h-4 w-4 text-zinc-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="3" />
+                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.09a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.09a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+              </svg>
+              <span>Настройка подписки</span>
+            </span>
+            <span id="accessTierBadge" class="rounded bg-zinc-800 px-1.5 py-0.5 text-[10px] font-medium text-zinc-300">Бесплатно</span>
+          </button>
+
+          <!-- PAIRAT Mode Selector (Pure Gemini API vs First Intelligence) -->
+          <div class="space-y-1">
+            <label for="engineModeSelect" class="block text-xs font-medium text-zinc-300">Режим PAIRAT</label>
+            <select
+              id="engineModeSelect"
+              class="w-full rounded-xl border border-zinc-800 bg-surface-850 px-3 py-2 text-zinc-100 focus:border-zinc-600 focus:outline-none"
+            >
+              <option value="gemini_only">Режим API Gemini (без ИИ Пайрата)</option>
+              <option value="first_ai">Первый интеллект (без API)</option>
+            </select>
+          </div>
+
+          <!-- RGB Glow Toggle -->
+          <label class="flex cursor-pointer items-center justify-between gap-2 rounded-xl border border-zinc-800 bg-surface-850 px-3 py-2">
+            <div>
+              <div class="text-xs font-medium text-zinc-200">RGB подсветка</div>
+              <div class="text-[11px] text-zinc-500">Только при ответе</div>
+            </div>
+            <input id="rgbToggle" type="checkbox" class="sr-only peer" checked />
+            <span class="relative h-5 w-9 shrink-0 rounded-full bg-zinc-700 transition-colors peer-checked:bg-zinc-200 after:absolute after:top-0.5 after:left-0.5 after:h-4 after:w-4 after:rounded-full after:bg-surface-950 after:transition-transform peer-checked:after:translate-x-4"></span>
+          </label>
+
+          <!-- Personality Selector -->
+          <div class="space-y-1">
+            <label for="styleSelect" class="block text-xs font-medium text-zinc-300">Режим общения</label>
+            <select
+              id="styleSelect"
+              class="w-full rounded-xl border border-zinc-800 bg-surface-850 px-3 py-2 text-zinc-100 focus:border-zinc-600 focus:outline-none"
+            >
+              <option value="cat_pirate">Кот пират</option>
+              <option value="normal">Обычный</option>
+            </select>
+          </div>
+
+          <!-- Gemini API Key & Check -->
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between">
+              <label for="apiKeyInput" class="text-xs font-medium text-zinc-300">Gemini API ключ</label>
+              <span id="apiStatusLabel" class="text-[11px] text-zinc-500">Не подключено</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <input
+                id="apiKeyInput"
+                type="password"
+                autocomplete="off"
+                placeholder="AIza..."
+                class="min-w-0 flex-1 rounded-xl border border-zinc-800 bg-surface-850 px-3 py-2 text-zinc-100 placeholder-zinc-600 focus:border-zinc-600 focus:outline-none"
+              />
+              <button
+                id="connectApiBtn"
+                type="button"
+                class="shrink-0 rounded-xl bg-zinc-100 px-3 py-2 text-xs font-semibold text-surface-950 hover:bg-white transition-colors"
+              >
+                Подключить
+              </button>
+            </div>
+            <input
+              id="apiBaseInput"
+              type="text"
+              autocomplete="off"
+              placeholder="Базовый URL API (необязательно)"
+              class="w-full rounded-xl border border-zinc-800 bg-surface-850 px-3 py-1.5 text-zinc-100 placeholder-zinc-600 focus:border-zinc-600 focus:outline-none"
+            />
+            <div id="apiResultBox" class="hidden rounded-lg border px-2.5 py-1.5 text-xs font-medium"></div>
+          </div>
+
+          <!-- Clear Chats Button -->
+          <button
+            id="clearChatsBtn"
+            type="button"
+            class="w-full rounded-xl border border-red-950/80 bg-red-950/30 px-3 py-2 text-xs font-medium text-red-300 hover:bg-red-950/50 transition-colors"
+          >
+            Очистить все чаты
+          </button>
+        </div>
+
+        <!-- Dedicated Subscription Settings Sub-page -->
+        <div id="settingsSecretPane" class="hidden space-y-3">
+          <div class="flex items-center justify-between">
+            <button
+              id="backFromSubSettingsBtn"
+              type="button"
+              class="inline-flex items-center gap-1 rounded-lg border border-zinc-800 bg-surface-850 px-2.5 py-1 text-[11px] font-medium text-zinc-200 hover:bg-surface-800 transition-colors"
+            >
+              <span>← Назад</span>
+            </button>
+            <span class="text-[11px] font-semibold text-zinc-300">Настройка подписки</span>
+          </div>
+
+          <!-- Clean empty code input at top of sub-page -->
+          <div class="space-y-1.5 rounded-xl border border-zinc-800 bg-surface-850/80 p-2.5">
+            <div class="flex items-center gap-1.5">
+              <input
+                id="accessCodeInput"
+                type="password"
+                autocomplete="off"
+                placeholder="Код"
+                class="min-w-0 flex-1 rounded-xl border border-zinc-800 bg-surface-900 px-3 py-2 text-zinc-100 placeholder-zinc-600 focus:border-zinc-600 focus:outline-none"
+              />
+              <button
+                id="applyCodeBtn"
+                type="button"
+                class="shrink-0 rounded-xl bg-zinc-100 px-3 py-2 text-xs font-semibold text-surface-950 hover:bg-white transition-colors"
+              >
+                ОК
+              </button>
+            </div>
+            <div id="accessCodeMsg" class="hidden text-[11px]"></div>
+          </div>
+
+          <div class="space-y-1.5 rounded-xl border border-zinc-800 bg-surface-850/80 p-2.5">
+            <div class="text-xs font-medium text-zinc-300">Текущий режим</div>
+            <div id="pairatTierStatus" class="text-[11px] text-zinc-400"></div>
+            <button
+              id="disableSubBtn"
+              type="button"
+              class="w-full rounded-xl border border-zinc-700 bg-surface-900 px-3 py-2 text-xs font-medium text-zinc-200 hover:bg-surface-800 transition-colors"
+            >
+              Отключить подписку / режим
+            </button>
+          </div>
+
+          <div class="space-y-1.5 rounded-xl border border-red-900/60 bg-red-950/20 p-2.5">
+            <div class="text-xs font-medium text-red-300">Сброс настроек</div>
+            <div class="text-[11px] text-zinc-400">Удалит все чаты, память, подписку и настройки API.</div>
+            <button
+              id="factoryResetBtn"
+              type="button"
+              class="w-full rounded-xl border border-red-800/80 bg-red-950/50 px-3 py-2 text-xs font-semibold text-red-200 hover:bg-red-900/60 transition-colors"
+            >
+              Сбросить всё до заводских
+            </button>
+            <div id="factoryResetConfirmBox" class="hidden space-y-1.5 pt-1">
+              <div class="text-[11px] text-red-300">Точно сбросить все данные PAIRAT?</div>
+              <div class="flex gap-1.5">
+                <button
+                  id="confirmFactoryResetBtn"
+                  type="button"
+                  class="flex-1 rounded-lg bg-red-600 px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-red-500 transition-colors"
+                >
+                  Да, сбросить
+                </button>
+                <button
+                  id="cancelFactoryResetBtn"
+                  type="button"
+                  class="flex-1 rounded-lg border border-zinc-700 bg-surface-900 px-2.5 py-1.5 text-xs font-medium text-zinc-200 hover:bg-surface-800 transition-colors"
+                >
+                  Отмена
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Chat Column -->
+    <div class="flex min-w-0 flex-1 flex-col bg-surface-950">
+      <!-- Top Header -->
+      <header class="relative flex h-14 shrink-0 items-center justify-between border-b border-zinc-800/70 px-3 sm:px-5">
+        <div class="flex items-center gap-2 pl-12 sm:pl-14 shrink-0 z-10">
+          <button
+            id="openDrawerBtn"
+            type="button"
+            aria-label="Открыть меню"
+            class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-zinc-300 hover:bg-surface-850 hover:text-white"
+          >
+            <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M3 6h18M3 12h18M3 18h18" />
+            </svg>
+          </button>
+
+          <span class="hidden sm:inline-flex items-center gap-1.5 rounded-full border border-zinc-800 bg-surface-900 px-2.5 py-0.5 text-[11px] text-zinc-400">
+            <span id="statusDot" class="h-1.5 w-1.5 rounded-full bg-emerald-400"></span>
+            <span id="statusLabel">Готов</span>
+          </span>
+        </div>
+
+        <!-- Centered PAIRAT title -->
+        <div class="pointer-events-none absolute inset-0 flex items-center justify-center px-24">
+          <div class="flex items-center gap-2 rounded-full border border-zinc-800/80 bg-surface-900/90 px-3 py-1">
+            <span class="inline-flex h-5 w-5 shrink-0 items-center justify-center" aria-hidden="true">
+              <svg class="h-4 w-4" viewBox="0 0 32 32" fill="none">
+                <ellipse cx="16" cy="16" rx="6.5" ry="5.5" fill="#fb923c" />
+                <circle cx="13.8" cy="15.5" r="1.1" fill="#18181b" />
+                <circle cx="18.2" cy="15.5" r="1.1" fill="#18181b" />
+                <rect x="7" y="21.5" width="18" height="4" rx="2" fill="#f4f4f5" />
+                <circle cx="7.2" cy="21.5" r="2" fill="#f4f4f5" />
+                <circle cx="7.2" cy="25.5" r="2" fill="#f4f4f5" />
+                <circle cx="24.8" cy="21.5" r="2" fill="#f4f4f5" />
+                <circle cx="24.8" cy="25.5" r="2" fill="#f4f4f5" />
+              </svg>
+            </span>
+            <h1 class="truncate text-xs sm:text-sm font-semibold text-white">PAIRAT</h1>
+          </div>
+        </div>
+
+        <div class="w-4 shrink-0"></div>
+      </header>
+
+      <!-- Scrollable Messages Area -->
+      <main id="messagesArea" class="thin-scroll flex-1 overflow-y-auto px-3 py-5 sm:px-6">
+        <div class="mx-auto w-full max-w-3xl">
+          <div id="emptyState" class="py-12 text-center space-y-5">
+            <div class="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-zinc-800 bg-surface-900">
+              <svg class="h-9 w-9" viewBox="0 0 32 32" fill="none">
+                <path d="M6.5 12.5L11 18L6.5 23.5" stroke="#f59e0b" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+                <path d="M25.5 12.5L21 18L25.5 23.5" stroke="#f59e0b" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+                <ellipse cx="16" cy="16.5" rx="6.8" ry="5.8" fill="#fb923c" />
+                <circle cx="13.7" cy="16" r="1.2" fill="#18181b" />
+                <circle cx="18.3" cy="16" r="1.2" fill="#18181b" />
+                <path d="M14.8 18.6L16 19.7L17.2 18.6" stroke="#18181b" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" />
+                <rect x="6.5" y="21.8" width="19" height="4.4" rx="2.2" fill="#f4f4f5" />
+                <circle cx="6.8" cy="21.8" r="2.2" fill="#f4f4f5" />
+                <circle cx="6.8" cy="26.2" r="2.2" fill="#f4f4f5" />
+                <circle cx="25.2" cy="21.8" r="2.2" fill="#f4f4f5" />
+                <circle cx="25.2" cy="26.2" r="2.2" fill="#f4f4f5" />
+              </svg>
+            </div>
+            <div class="space-y-1.5">
+              <h2 class="text-lg sm:text-xl font-semibold text-white">Привет, я PAIRAT</h2>
+              <p class="mx-auto max-w-md text-xs sm:text-sm text-zinc-400">
+                Короткие ответы, расчёты, заметки и интерактивный предпросмотр кода.
+              </p>
+            </div>
+
+            <div class="mx-auto grid max-w-xl grid-cols-1 sm:grid-cols-2 gap-2.5 text-left">
+              <button
+                type="button"
+                data-prompt="Напиши код чтобы открыть калькулятор"
+                class="quick-prompt rounded-xl border border-zinc-800 bg-surface-900 p-3 text-xs hover:border-zinc-700 hover:bg-surface-850 transition-colors"
+              >
+                <div class="font-medium text-zinc-100">Открыть калькулятор</div>
+                <div class="mt-0.5 text-zinc-500">Интерактивный код в окне</div>
+              </button>
+              <button
+                type="button"
+                data-prompt="Как подключить API и посчитай 25 * 16"
+                class="quick-prompt rounded-xl border border-zinc-800 bg-surface-900 p-3 text-xs hover:border-zinc-700 hover:bg-surface-850 transition-colors"
+              >
+                <div class="font-medium text-zinc-100">API и расчёт</div>
+                <div class="mt-0.5 text-zinc-500">Инструкция и пример вычисления</div>
+              </button>
+            </div>
+          </div>
+
+          <div id="messagesList" class="space-y-4"></div>
+        </div>
+      </main>
+
+      <!-- Bottom Message Composer -->
+      <div class="shrink-0 border-t border-zinc-800/70 bg-surface-950 px-3 py-2.5 sm:px-6">
+        <form id="chatForm" class="relative mx-auto w-full max-w-3xl">
+          <!-- Slide-out Springy Model Selector & RGB Slider (toggled by three dots on bottom-left) -->
+          <div
+            id="modelSelectorDrawer"
+            class="hidden mb-2 rounded-2xl border border-zinc-800 bg-surface-900/95 p-3 shadow-xl backdrop-blur"
+          >
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span id="activeModelTitle" class="font-semibold text-white">pairat 1.2 flash</span>
+              <span id="activeModelDesc" class="text-[11px] text-zinc-400">Быстрый бесплатный</span>
+            </div>
+
+            <!-- Springy RGB Power Slider (further right = stronger model + richer RGB animation) -->
+            <div class="mt-2.5">
+              <div id="sliderTrackContainer" class="relative h-10 flex items-center select-none touch-none cursor-grab active:cursor-grabbing">
+                <div id="sliderFxLayer" class="pointer-events-none absolute inset-x-0 -top-2 bottom-0 overflow-hidden rounded-full"></div>
+                <div class="w-full h-3 rounded-full bg-zinc-800 overflow-hidden border border-zinc-700/60 pointer-events-none relative">
+                  <div
+                    id="modelPowerFill"
+                    class="spring-slider-track h-full rounded-full"
+                    style="width: 20%; background: linear-gradient(90deg, #38bdf8, #818cf8);"
+                  ></div>
+                </div>
+                <input
+                  id="modelSlider"
+                  type="range"
+                  min="0"
+                  max="0"
+                  step="1"
+                  value="0"
+                  aria-label="Ползунок выбора модели PAIRAT"
+                  class="sr-only"
+                />
+                <div
+                  id="modelSliderThumb"
+                  class="spring-thumb-pill pointer-events-none absolute top-1/2 -translate-y-1/2 -translate-x-1/2 h-6 px-2.5 rounded-full border border-white/90 bg-zinc-100 text-[10px] font-bold text-surface-950 flex items-center justify-center shadow-lg"
+                  style="left: 10%;"
+                >
+                  <span id="modelPowerBadge">Lv.1</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Model Quick Chips -->
+            <div id="modelChipsList" class="mt-2.5 flex flex-wrap gap-1.5 max-h-28 overflow-y-auto thin-scroll"></div>
+          </div>
+
+          <div class="flex items-end gap-2 rounded-2xl border border-zinc-800 bg-surface-900 px-2.5 py-2 focus-within:border-zinc-600 transition-colors">
+            <!-- Three Dots Model Selector Button (bottom-left of text input) -->
+            <button
+              id="threeDotsModelBtn"
+              type="button"
+              aria-label="Выбор модели PAIRAT"
+              title="Выбор модели"
+              class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-zinc-800 bg-surface-850 text-zinc-200 hover:border-zinc-600 hover:bg-surface-800 transition-colors"
+            >
+              <svg class="h-4 w-4" viewBox="0 0 24 24" fill="currentColor">
+                <circle cx="5" cy="12" r="2" />
+                <circle cx="12" cy="12" r="2" />
+                <circle cx="19" cy="12" r="2" />
+              </svg>
+            </button>
+
+            <textarea
+              id="messageInput"
+              rows="1"
+              placeholder="Напиши Пайрату..."
+              class="thin-scroll max-h-32 flex-1 resize-none bg-transparent py-1 text-zinc-100 placeholder-zinc-500 focus:outline-none"
+            ></textarea>
+            <button
+              id="sendBtn"
+              type="submit"
+              aria-label="Отправить"
+              class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-zinc-100 text-surface-950 hover:bg-white disabled:opacity-40 transition-colors"
+            >
+              <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <path d="M12 19V5M5 12l7-7 7 7" />
+              </svg>
+            </button>
+            <button
+              id="stopBtn"
+              type="button"
+              aria-label="Прервать ответ"
+              title="Прервать ответ"
+              class="hidden h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-red-800/80 bg-red-950/60 text-red-200 hover:bg-red-900/70 transition-colors"
+            >
+              <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="currentColor">
+                <rect x="6" y="6" width="12" height="12" rx="2" />
+              </svg>
+            </button>
+          </div>
+          <div class="mt-1 flex items-center justify-between px-1 text-[11px] text-zinc-500">
+            <span id="activeModelFoot">pairat 1.2 flash</span>
+            <span id="styleHint">Кот пират</span>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Interactive Live Preview Modal -->
+  <div
+    id="previewModal"
+    class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 p-2 sm:p-5"
+    role="dialog"
+    aria-modal="true"
+  >
+    <div class="flex h-[84dvh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-zinc-700 bg-surface-900 shadow-2xl">
+      <div class="flex items-center justify-between border-b border-zinc-800 bg-surface-850 px-4 py-2.5">
+        <div class="flex items-center gap-2 min-w-0">
+          <span class="h-2 w-2 shrink-0 rounded-full bg-emerald-400"></span>
+          <h2 id="previewTitle" class="truncate text-sm font-semibold text-white">Предпросмотр</h2>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <button
+            id="switchCodeBtn"
+            type="button"
+            class="rounded-lg border border-zinc-700 bg-surface-900 px-2.5 py-1 text-xs font-medium text-zinc-200 hover:bg-surface-800 transition-colors"
+          >
+            Код
+          </button>
+          <button
+            id="closePreviewBtn"
+            type="button"
+            class="rounded-lg border border-zinc-700 bg-surface-900 px-2.5 py-1 text-xs font-medium text-zinc-200 hover:bg-surface-800 transition-colors"
+          >
+            Закрыть
+          </button>
+        </div>
+      </div>
+
+      <div class="relative flex-1 overflow-hidden bg-surface-950">
+        <iframe
+          id="previewFrame"
+          title="Интерактивный предпросмотр"
+          sandbox="allow-scripts allow-forms allow-modals"
+          class="h-full w-full border-0"
+        ></iframe>
+        <pre
+          id="previewSource"
+          class="thin-scroll hidden h-full w-full overflow-auto p-4 text-xs leading-relaxed text-zinc-200 font-mono whitespace-pre-wrap"
+        ></pre>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "pairat_clean_state_v4";
+    const DEFAULT_GEMINI_BASE = "https://generativelanguage.googleapis.com";
+    const DEFAULT_EMBEDDED_API_KEY = "AQ.Ab8RN6JTipfwvmB6MkJ2T67U-dS7c8DSAf1m7umLTg1ABV_qAg";
+    const SUB_CODE = "11223344";
+    const DEV_CODE = "5313551";
+
+    const GEMINI_MODELS = [
+      "gemini-3.8-flash",
+      "gemini-3.6-flash",
+      "gemini-3.1-flash-lite",
+      "gemini-3-flash-preview",
+      "gemini-2.5-flash",
+    ];
+
+    const ALL_PAIRAT_MODELS = [
+      {
+        id: "p12_flash",
+        name: "pairat 1.2 flash",
+        desc: "Быстрый ответ без таймера",
+        tier: "free",
+        isFlash: true,
+        maxTokens: 220,
+        preferredModels: ["gemini-3.1-flash-lite", "gemini-3.8-flash", "gemini-2.5-flash"],
+      },
+      {
+        id: "p12_smart",
+        name: "pairat 1.2 smart",
+        desc: "Умный и чёткий ответ",
+        tier: "free",
+        isFlash: false,
+        maxTokens: 760,
+        preferredModels: ["gemini-3.8-flash", "gemini-3.6-flash", "gemini-2.5-flash"],
+      },
+      {
+        id: "p12_pro",
+        name: "pairat 1.2 pro",
+        desc: "Для кодинга и логики",
+        tier: "sub",
+        isFlash: false,
+        maxTokens: 1200,
+        preferredModels: ["gemini-3.8-flash", "gemini-3.6-flash", "gemini-3-flash-preview"],
+      },
+      {
+        id: "p13_flash_beta",
+        name: "pairat 1.3 flash beta",
+        desc: "Быстрая бета-модель",
+        tier: "sub",
+        isFlash: true,
+        maxTokens: 280,
+        preferredModels: ["gemini-3.1-flash-lite", "gemini-3.8-flash", "gemini-2.5-flash"],
+      },
+      {
+        id: "p13_smart_beta",
+        name: "pairat 1.3 smart beta",
+        desc: "Продвинутый умный ответ",
+        tier: "sub",
+        isFlash: false,
+        maxTokens: 1050,
+        preferredModels: ["gemini-3.8-flash", "gemini-3.6-flash", "gemini-2.5-flash"],
+      },
+      {
+        id: "p_max_10",
+        name: "pairat MAX 1.0",
+        desc: "Самая умная модель подписки",
+        tier: "sub",
+        isFlash: false,
+        maxTokens: 1500,
+        preferredModels: ["gemini-3.8-flash", "gemini-3-flash-preview", "gemini-3.6-flash"],
+      },
+      {
+        id: "p_max_11_beta",
+        name: "pairat MAX 1.1 beta",
+        desc: "Почти сильнейшая модель",
+        tier: "dev",
+        isFlash: false,
+        maxTokens: 1700,
+        preferredModels: ["gemini-3.8-flash", "gemini-3-flash-preview", "gemini-3.6-flash"],
+      },
+      {
+        id: "tha_pairat",
+        name: "The PAIRAT",
+        desc: "Говорит о своём коде, быстрая и умнейшая",
+        tier: "dev",
+        isFlash: true,
+        isDevCodeMode: true,
+        maxTokens: 1200,
+        preferredModels: ["gemini-3.1-flash-lite", "gemini-3.8-flash", "gemini-2.5-flash"],
+      },
+    ];
+
+    const STYLE_NAMES = {
+      cat_pirate: "Кот пират",
+      normal: "Обычный",
+    };
+
+    const API_GUIDE =
+      "Чтобы ответы были умнее, подключите Gemini API:\n" +
+      "1. Откройте Google AI Studio (aistudio.google.com).\n" +
+      "2. Создайте и скопируйте API ключ.\n" +
+      "3. Откройте меню слева -> вставьте ключ и нажмите «Подключить».";
+
+    function makeChat() {
+      return {
+        id: "c_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+        title: "Новый чат",
+        updatedAt: Date.now(),
+        messages: [],
+        memory: {
+          name: null,
+          notes: [],
+          hintCounter: 0,
+        },
+      };
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) throw new Error("empty");
+        const parsed = JSON.parse(raw);
+        const chats = Array.isArray(parsed.chats) && parsed.chats.length ? parsed.chats : [makeChat()];
+        chats.forEach((c) => {
+          c.messages = Array.isArray(c.messages) ? c.messages : [];
+          c.memory = Object.assign({ name: null, notes: [], hintCounter: 0 }, c.memory || {});
+        });
+        const activeId = chats.some((c) => c.id === parsed.activeId) ? parsed.activeId : chats[0].id;
+        const settings = Object.assign(
+          {
+            engineMode: "gemini_only",
+            accessLevel: "free", // "free" | "sub" | "dev"
+            modelId: "p12_flash",
+            rgbGlow: true,
+            style: "cat_pirate",
+            apiKey: DEFAULT_EMBEDDED_API_KEY,
+            apiBaseUrl: "",
+            apiConnected: true,
+            activeModel: "",
+          },
+          parsed.settings || {}
+        );
+        if (!settings.apiKey) {
+          settings.apiKey = DEFAULT_EMBEDDED_API_KEY;
+        }
+        if (settings.style !== "cat_pirate" && settings.style !== "normal") {
+          settings.style = "cat_pirate";
+        }
+        return { chats, activeId, settings };
+      } catch (_) {
+        const first = makeChat();
+        return {
+          chats: [first],
+          activeId: first.id,
+          settings: {
+            engineMode: "gemini_only",
+            accessLevel: "free",
+            modelId: "p12_flash",
+            rgbGlow: true,
+            style: "cat_pirate",
+            apiKey: DEFAULT_EMBEDDED_API_KEY,
+            apiBaseUrl: "",
+            apiConnected: true,
+            activeModel: "",
+          },
+        };
+      }
+    }
+
+    const state = Object.assign(loadState(), {
+      busy: false,
+      checkingApi: false,
+      modelDrawerOpen: false,
+      elapsedTimerId: null,
+      currentElapsedSec: 0,
+      activeAbortController: null,
+      fasterReplyRequested: false,
+    });
+
+    function saveState() {
+      try {
+        localStorage.setItem(
+          STORAGE_KEY,
+          JSON.stringify({
+            chats: state.chats,
+            activeId: state.activeId,
+            settings: state.settings,
+          })
+        );
+      } catch (_) {}
+    }
+
+    function activeChat() {
+      return state.chats.find((c) => c.id === state.activeId) || state.chats[0];
+    }
+
+    function getUnlockedModels() {
+      const lvl = state.settings.accessLevel || "free";
+      if (lvl === "dev") return ALL_PAIRAT_MODELS;
+      if (lvl === "sub") return ALL_PAIRAT_MODELS.filter((m) => m.tier === "free" || m.tier === "sub");
+      return ALL_PAIRAT_MODELS.filter((m) => m.tier === "free");
+    }
+
+    function currentModel() {
+      const list = getUnlockedModels();
+      const found = list.find((m) => m.id === state.settings.modelId);
+      if (found) return found;
+      state.settings.modelId = list[0].id;
+      return list[0];
+    }
+
+    const el = {
+      appShell: document.getElementById("appShell"),
+      rgbGlowOverlay: document.getElementById("rgbGlowOverlay"),
+      proOwnerBurst: document.getElementById("proOwnerBurst"),
+      openSubSettingsBtn: document.getElementById("openSubSettingsBtn"),
+      backFromSubSettingsBtn: document.getElementById("backFromSubSettingsBtn"),
+      settingsGeneralPane: document.getElementById("settingsGeneralPane"),
+      settingsSecretPane: document.getElementById("settingsSecretPane"),
+      engineModeSelect: document.getElementById("engineModeSelect"),
+      rgbToggle: document.getElementById("rgbToggle"),
+      leftDrawer: document.getElementById("leftDrawer"),
+      drawerBackdrop: document.getElementById("drawerBackdrop"),
+      openDrawerBtn: document.getElementById("openDrawerBtn"),
+      closeDrawerBtn: document.getElementById("closeDrawerBtn"),
+      newChatBtn: document.getElementById("newChatBtn"),
+      chatsContainer: document.getElementById("chatsContainer"),
+      styleSelect: document.getElementById("styleSelect"),
+      styleHint: document.getElementById("styleHint"),
+      accessCodeInput: document.getElementById("accessCodeInput"),
+      applyCodeBtn: document.getElementById("applyCodeBtn"),
+      accessTierBadge: document.getElementById("accessTierBadge"),
+      accessCodeMsg: document.getElementById("accessCodeMsg"),
+      disableSubBtn: document.getElementById("disableSubBtn"),
+      factoryResetBtn: document.getElementById("factoryResetBtn"),
+      factoryResetConfirmBox: document.getElementById("factoryResetConfirmBox"),
+      confirmFactoryResetBtn: document.getElementById("confirmFactoryResetBtn"),
+      cancelFactoryResetBtn: document.getElementById("cancelFactoryResetBtn"),
+      apiKeyInput: document.getElementById("apiKeyInput"),
+      apiBaseInput: document.getElementById("apiBaseInput"),
+      apiStatusLabel: document.getElementById("apiStatusLabel"),
+      connectApiBtn: document.getElementById("connectApiBtn"),
+      apiResultBox: document.getElementById("apiResultBox"),
+      pairatTierStatus: document.getElementById("pairatTierStatus"),
+      sliderTrackContainer: document.getElementById("sliderTrackContainer"),
+      clearChatsBtn: document.getElementById("clearChatsBtn"),
+      statusDot: document.getElementById("statusDot"),
+      statusLabel: document.getElementById("statusLabel"),
+      messagesArea: document.getElementById("messagesArea"),
+      emptyState: document.getElementById("emptyState"),
+      messagesList: document.getElementById("messagesList"),
+      chatForm: document.getElementById("chatForm"),
+      threeDotsModelBtn: document.getElementById("threeDotsModelBtn"),
+      modelSelectorDrawer: document.getElementById("modelSelectorDrawer"),
+      activeModelTitle: document.getElementById("activeModelTitle"),
+      activeModelDesc: document.getElementById("activeModelDesc"),
+      activeModelFoot: document.getElementById("activeModelFoot"),
+      modelSlider: document.getElementById("modelSlider"),
+      modelPowerFill: document.getElementById("modelPowerFill"),
+      modelSliderThumb: document.getElementById("modelSliderThumb"),
+      modelPowerBadge: document.getElementById("modelPowerBadge"),
+      sliderFxLayer: document.getElementById("sliderFxLayer"),
+      modelChipsList: document.getElementById("modelChipsList"),
+      messageInput: document.getElementById("messageInput"),
+      sendBtn: document.getElementById("sendBtn"),
+      stopBtn: document.getElementById("stopBtn"),
+      previewModal: document.getElementById("previewModal"),
+      previewTitle: document.getElementById("previewTitle"),
+      switchCodeBtn: document.getElementById("switchCodeBtn"),
+      closePreviewBtn: document.getElementById("closePreviewBtn"),
+      previewFrame: document.getElementById("previewFrame"),
+      previewSource: document.getElementById("previewSource"),
+    };
+
+    const PAIRAT_LOGO_SVG = `<svg class="h-5 w-5" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+      <ellipse cx="16" cy="16" rx="6.5" ry="5.5" fill="#fb923c" />
+      <circle cx="13.8" cy="15.5" r="1.1" fill="#18181b" />
+      <circle cx="18.2" cy="15.5" r="1.1" fill="#18181b" />
+      <rect x="7" y="21.5" width="18" height="4" rx="2" fill="#f4f4f5" />
+      <circle cx="7.2" cy="21.5" r="2" fill="#f4f4f5" />
+      <circle cx="7.2" cy="25.5" r="2" fill="#f4f4f5" />
+      <circle cx="24.8" cy="21.5" r="2" fill="#f4f4f5" />
+      <circle cx="24.8" cy="25.5" r="2" fill="#f4f4f5" />
+    </svg>`;
+
+    function syncRgbGlow() {
+      if (!el.rgbGlowOverlay) return;
+      const shouldShow = Boolean(state.busy && state.settings.rgbGlow);
+      el.rgbGlowOverlay.classList.toggle("is-active", shouldShow);
+    }
+
+    function triggerTierRgbAnimation(intensity = 0.7) {
+      if (!el.proOwnerBurst || !state.settings.rgbGlow) return;
+      el.proOwnerBurst.classList.remove("is-bursting");
+      void el.proOwnerBurst.offsetWidth;
+      el.proOwnerBurst.style.filter = `blur(${Math.round(8 + intensity * 6)}px)`;
+      el.proOwnerBurst.classList.add("is-bursting");
+    }
+
+    function toggleModelDrawer() {
+      state.modelDrawerOpen = !state.modelDrawerOpen;
+      if (state.modelDrawerOpen) {
+        el.modelSelectorDrawer.classList.remove("hidden");
+        el.modelSelectorDrawer.classList.remove("model-panel-open");
+        void el.modelSelectorDrawer.offsetWidth;
+        el.modelSelectorDrawer.classList.add("model-panel-open");
+        renderModelSelectorUI(false);
+      } else {
+        el.modelSelectorDrawer.classList.add("hidden");
+      }
+    }
+
+    function renderModelSelectorUI(animateSwitch) {
+      const unlocked = getUnlockedModels();
+      const active = currentModel();
+      const idx = Math.max(0, unlocked.findIndex((m) => m.id === active.id));
+      const maxIdx = Math.max(0, unlocked.length - 1);
+      const ratio = maxIdx === 0 ? 1 : idx / maxIdx;
+      const pct = Math.round(ratio * 100);
+
+      el.modelSlider.min = "0";
+      el.modelSlider.max = String(maxIdx);
+      el.modelSlider.value = String(idx);
+
+      el.activeModelTitle.textContent = active.name;
+      el.activeModelDesc.textContent = active.desc;
+      el.activeModelFoot.textContent = active.name;
+      el.modelPowerBadge.textContent = `Lv.${idx + 1}`;
+
+      const fillWidth = Math.max(14, pct);
+      el.modelPowerFill.style.width = `${fillWidth}%`;
+      el.modelSliderThumb.style.left = `${Math.max(8, Math.min(92, pct))}%`;
+      el.modelPowerFill.classList.remove("fx-max-track", "fx-cosmic-track");
+      if (el.sliderFxLayer) el.sliderFxLayer.innerHTML = "";
+
+      const isCosmic = active.id === "tha_pairat";
+      const isMax = active.id === "p_max_10" || active.id === "p_max_11_beta";
+
+      if (isCosmic) {
+        el.modelPowerFill.style.background = "linear-gradient(90deg, #0ea5e9, #6366f1, #c084fc, #f472b6, #38bdf8)";
+        el.modelPowerFill.classList.add("fx-cosmic-track");
+        el.modelSliderThumb.style.boxShadow = "0 0 18px rgba(192, 132, 252, 0.9), 0 0 28px rgba(56, 189, 248, 0.7)";
+        if (el.sliderFxLayer) {
+          const stars = [
+            { left: "12%", top: "60%", size: 4, color: "#e0f2fe", delay: "0s" },
+            { left: "34%", top: "55%", size: 3, color: "#c4b5fd", delay: "0.35s" },
+            { left: "58%", top: "65%", size: 4, color: "#f9a8d4", delay: "0.7s" },
+            { left: "78%", top: "50%", size: 5, color: "#7dd3fc", delay: "0.2s" },
+            { left: "90%", top: "62%", size: 3, color: "#ffffff", delay: "1.0s" },
+          ];
+          stars.forEach((s) => {
+            const dot = document.createElement("span");
+            dot.className = "slider-fx-dot";
+            dot.style.left = s.left;
+            dot.style.top = s.top;
+            dot.style.width = `${s.size}px`;
+            dot.style.height = `${s.size}px`;
+            dot.style.background = s.color;
+            dot.style.boxShadow = `0 0 8px ${s.color}`;
+            dot.style.animationDelay = s.delay;
+            el.sliderFxLayer.appendChild(dot);
+          });
+        }
+      } else if (isMax) {
+        el.modelPowerFill.style.background = "linear-gradient(90deg, #dc2626, #ef4444, #f97316, #fbbf24)";
+        el.modelPowerFill.classList.add("fx-max-track");
+        el.modelSliderThumb.style.boxShadow = "0 0 16px rgba(239, 68, 68, 0.85)";
+        if (el.sliderFxLayer) {
+          const embers = [
+            { left: "18%", top: "65%", size: 4, color: "#ef4444", delay: "0.1s" },
+            { left: "44%", top: "60%", size: 5, color: "#f97316", delay: "0.5s" },
+            { left: "66%", top: "68%", size: 4, color: "#ef4444", delay: "0.85s" },
+            { left: "84%", top: "58%", size: 4, color: "#fbbf24", delay: "0.3s" },
+          ];
+          embers.forEach((s) => {
+            const dot = document.createElement("span");
+            dot.className = "slider-fx-dot";
+            dot.style.left = s.left;
+            dot.style.top = s.top;
+            dot.style.width = `${s.size}px`;
+            dot.style.height = `${s.size}px`;
+            dot.style.background = s.color;
+            dot.style.boxShadow = `0 0 8px ${s.color}`;
+            dot.style.animationDelay = s.delay;
+            el.sliderFxLayer.appendChild(dot);
+          });
+        }
+      } else if (ratio < 0.35) {
+        el.modelPowerFill.style.background = "linear-gradient(90deg, #38bdf8, #818cf8)";
+        el.modelPowerFill.style.boxShadow = "0 0 8px rgba(56, 189, 248, 0.35)";
+        el.modelSliderThumb.style.boxShadow = "0 2px 8px rgba(56, 189, 248, 0.45)";
+      } else {
+        el.modelPowerFill.style.background = "linear-gradient(90deg, #38bdf8, #a855f7, #ec4899)";
+        el.modelPowerFill.style.boxShadow = "0 0 12px rgba(168, 85, 247, 0.5)";
+        el.modelSliderThumb.style.boxShadow = "0 2px 12px rgba(168, 85, 247, 0.65)";
+      }
+
+      if (animateSwitch) {
+        triggerTierRgbAnimation(0.35 + ratio * 0.65);
+      }
+
+      el.modelChipsList.innerHTML = "";
+      unlocked.forEach((m, mIdx) => {
+        const chip = document.createElement("button");
+        chip.type = "button";
+        const isSelected = m.id === active.id;
+        chip.className = `rounded-xl border px-2.5 py-1 text-[11px] font-medium transition-all ${
+          isSelected
+            ? "border-white bg-zinc-100 text-surface-950 scale-[1.02]"
+            : "border-zinc-800 bg-surface-850 text-zinc-300 hover:border-zinc-600 hover:text-white"
+        }`;
+        chip.textContent = `${mIdx + 1}. ${m.name}`;
+        chip.onclick = () => {
+          state.settings.modelId = m.id;
+          saveState();
+          renderModelSelectorUI(true);
+        };
+        el.modelChipsList.appendChild(chip);
+      });
+    }
+
+    function renderAccessBadge() {
+      const lvl = state.settings.accessLevel || "free";
+      if (lvl === "dev") {
+        el.accessTierBadge.textContent = "Разработчик";
+        el.accessTierBadge.className = "rounded bg-fuchsia-950/80 border border-fuchsia-700/60 px-1.5 py-0.5 text-[10px] font-semibold text-fuchsia-300";
+        if (el.pairatTierStatus) {
+          el.pairatTierStatus.textContent = "Активен режим разработчика: открыты все модели и The PAIRAT.";
+          el.pairatTierStatus.className = "text-[11px] text-fuchsia-300";
+        }
+        if (el.disableSubBtn) el.disableSubBtn.classList.remove("hidden");
+      } else if (lvl === "sub") {
+        el.accessTierBadge.textContent = "Подписка";
+        el.accessTierBadge.className = "rounded bg-sky-950/80 border border-sky-700/60 px-1.5 py-0.5 text-[10px] font-semibold text-sky-300";
+        if (el.pairatTierStatus) {
+          el.pairatTierStatus.textContent = "Активна платная подписка: Pro, 1.3 beta и pairat MAX 1.0.";
+          el.pairatTierStatus.className = "text-[11px] text-sky-300";
+        }
+        if (el.disableSubBtn) el.disableSubBtn.classList.remove("hidden");
+      } else {
+        el.accessTierBadge.textContent = "Бесплатно";
+        el.accessTierBadge.className = "rounded bg-zinc-800 px-1.5 py-0.5 text-[10px] font-medium text-zinc-300";
+        if (el.pairatTierStatus) {
+          el.pairatTierStatus.textContent = "Бесплатный режим: pairat 1.2 flash и pairat 1.2 smart.";
+          el.pairatTierStatus.className = "text-[11px] text-zinc-400";
+        }
+        if (el.disableSubBtn) el.disableSubBtn.classList.add("hidden");
+      }
+    }
+
+    function setSettingsTab(tab) {
+      const isSecret = tab === "secret";
+      el.settingsGeneralPane.classList.toggle("hidden", isSecret);
+      el.settingsSecretPane.classList.toggle("hidden", !isSecret);
+    }
+
+    function disableSubscription() {
+      state.settings.accessLevel = "free";
+      state.settings.modelId = "p12_flash";
+      saveState();
+      renderAccessBadge();
+      renderModelSelectorUI(true);
+      showAccessMsg(true, "Подписка отключена. Вы перешли в бесплатный режим.");
+    }
+
+    function factoryResetAll() {
+      try {
+        localStorage.removeItem(STORAGE_KEY);
+      } catch (_) {}
+      const fresh = makeChat();
+      state.chats = [fresh];
+      state.activeId = fresh.id;
+      state.settings = {
+        engineMode: "gemini_only",
+        accessLevel: "free",
+        modelId: "p12_flash",
+        rgbGlow: true,
+        style: "cat_pirate",
+        apiKey: "",
+        apiBaseUrl: "",
+        apiConnected: false,
+        activeModel: "",
+      };
+      el.engineModeSelect.value = state.settings.engineMode;
+      el.rgbToggle.checked = true;
+      el.styleSelect.value = state.settings.style;
+      el.styleHint.textContent = STYLE_NAMES[state.settings.style] || "Кот пират";
+      el.apiKeyInput.value = "";
+      el.apiBaseInput.value = "";
+      el.accessCodeInput.value = "";
+      el.factoryResetConfirmBox.classList.add("hidden");
+      renderAccessBadge();
+      renderModelSelectorUI(false);
+      renderApiBadge();
+      renderChats();
+      renderMessages();
+      showAccessMsg(true, "Все данные сброшены до заводских настроек.");
+    }
+
+    function showAccessMsg(ok, text) {
+      el.accessCodeMsg.classList.remove("hidden", "text-emerald-400", "text-red-400");
+      el.accessCodeMsg.classList.add(ok ? "text-emerald-400" : "text-red-400");
+      el.accessCodeMsg.textContent = text;
+    }
+
+    function applyAccessCode() {
+      const code = String(el.accessCodeInput.value || "").trim();
+      el.accessCodeInput.value = "";
+      if (code === DEV_CODE) {
+        state.settings.accessLevel = "dev";
+        state.settings.modelId = "tha_pairat";
+        saveState();
+        renderAccessBadge();
+        renderModelSelectorUI(true);
+        showAccessMsg(true, "Вы перешли в режим разработчика (открыты все модели и The PAIRAT).");
+      } else if (code === SUB_CODE) {
+        state.settings.accessLevel = "sub";
+        if (!getUnlockedModels().some((m) => m.id === state.settings.modelId)) {
+          state.settings.modelId = "p_max_10";
+        }
+        saveState();
+        renderAccessBadge();
+        renderModelSelectorUI(true);
+        showAccessMsg(true, "Вы перешли в режим платной подписки (Pro, 1.3 beta и pairat MAX 1.0).");
+      } else {
+        showAccessMsg(false, "Секретный код не распознан.");
+      }
+    }
+
+    function setBusyState(isBusy) {
+      state.busy = Boolean(isBusy);
+      el.sendBtn.classList.toggle("hidden", state.busy);
+      el.sendBtn.disabled = state.busy;
+      if (el.stopBtn) {
+        el.stopBtn.classList.toggle("hidden", !state.busy);
+        el.stopBtn.classList.toggle("flex", state.busy);
+      }
+      if (state.busy) {
+        el.statusDot.className = "h-1.5 w-1.5 rounded-full bg-amber-400 animate-pulse";
+        el.statusLabel.textContent = "Думает...";
+      } else {
+        el.statusDot.className = "h-1.5 w-1.5 rounded-full bg-emerald-400";
+        el.statusLabel.textContent = "Готов";
+      }
+      syncRgbGlow();
+    }
+
+    function setDrawer(open) {
+      if (open) {
+        el.leftDrawer.classList.remove("-translate-x-full");
+        el.drawerBackdrop.classList.remove("hidden");
+      } else {
+        el.leftDrawer.classList.add("-translate-x-full");
+        el.drawerBackdrop.classList.add("hidden");
+      }
+    }
+
+    function renderApiBadge() {
+      if (state.settings.apiConnected && state.settings.apiKey) {
+        el.apiStatusLabel.textContent = "Подключено";
+        el.apiStatusLabel.className = "text-[11px] font-medium text-emerald-400";
+      } else {
+        el.apiStatusLabel.textContent = "Не подключено";
+        el.apiStatusLabel.className = "text-[11px] text-zinc-500";
+      }
+    }
+
+    function showApiBox(ok, text) {
+      el.apiResultBox.classList.remove("hidden", "border-emerald-800/80", "bg-emerald-950/40", "text-emerald-300", "border-red-800/80", "bg-red-950/40", "text-red-300");
+      if (ok) {
+        el.apiResultBox.classList.add("border-emerald-800/80", "bg-emerald-950/40", "text-emerald-300");
+      } else {
+        el.apiResultBox.classList.add("border-red-800/80", "bg-red-950/40", "text-red-300");
+      }
+      el.apiResultBox.textContent = text;
+    }
+
+    function cleanApiKey(val) {
+      return String(val || "")
+        .trim()
+        .replace(/^["']+|["']+$/g, "")
+        .replace(/\s+/g, "");
+    }
+
+    function normalizeApiBase(val) {
+      const raw = String(val || "").trim().replace(/\/+$/, "");
+      if (!raw) return DEFAULT_GEMINI_BASE;
+      if (!/^https?:\/\//i.test(raw)) return "https://" + raw;
+      return raw.replace(/\/v1beta$/i, "");
+    }
+
+    async function fetchAvailableGeminiModels(baseUrl, key) {
+      const url = `${baseUrl}/v1beta/models?key=${encodeURIComponent(key)}`;
+      const res = await fetch(url, {
+        method: "GET",
+        headers: {
+          "x-goog-api-key": key,
+        },
+      });
+      if (!res.ok) {
+        const errText = await res.text().catch(() => "");
+        return { ok: false, status: res.status, errText, models: [] };
+      }
+      const data = await res.json().catch(() => null);
+      const list = Array.isArray(data?.models) ? data.models : [];
+      const usable = list
+        .filter((m) => Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes("generateContent"))
+        .map((m) => String(m.name || "").replace(/^models\//, ""))
+        .filter((name) => Boolean(name) && !/live|tts|image|veo|embedding|aqa/i.test(name));
+      return { ok: true, status: res.status, errText: "", models: usable };
+    }
+
+    async function tryGeminiModel(modelName, key, payload, baseUrl, signal) {
+      const root = baseUrl || normalizeApiBase(state.settings.apiBaseUrl);
+      const endpoint = `${root}/v1beta/models/${encodeURIComponent(modelName)}:generateContent?key=${encodeURIComponent(key)}`;
+      const res = await fetch(endpoint, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-goog-api-key": key,
+        },
+        body: JSON.stringify(payload),
+        signal,
+      });
+      return res;
+    }
+
+    function buildModelCandidateList(discoveredModels) {
+      const ordered = [];
+      const modelCfg = currentModel();
+      if (modelCfg && Array.isArray(modelCfg.preferredModels)) {
+        modelCfg.preferredModels.forEach((m) => {
+          if (!ordered.includes(m)) ordered.push(m);
+        });
+      }
+      if (state.settings.activeModel && !ordered.includes(state.settings.activeModel)) {
+        ordered.push(state.settings.activeModel);
+      }
+      if (Array.isArray(discoveredModels)) {
+        discoveredModels.forEach((m) => {
+          if (!ordered.includes(m)) ordered.push(m);
+        });
+      }
+      GEMINI_MODELS.forEach((m) => {
+        if (!ordered.includes(m)) ordered.push(m);
+      });
+      return ordered;
+    }
+
+    async function checkAndConnectApi() {
+      if (state.checkingApi) return;
+      const key = cleanApiKey(el.apiKeyInput.value);
+      const baseUrl = normalizeApiBase(el.apiBaseInput.value);
+      el.apiKeyInput.value = key;
+      state.settings.apiKey = key;
+      state.settings.apiBaseUrl = String(el.apiBaseInput.value || "").trim();
+
+      if (!key || key.length < 12) {
+        state.settings.apiConnected = false;
+        saveState();
+        renderApiBadge();
+        showApiBox(false, "Не верный");
+        return;
+      }
+
+      if (/^AQ\./i.test(key) && !/^AIza/i.test(key)) {
+        state.settings.apiConnected = false;
+        saveState();
+        renderApiBadge();
+        showApiBox(false, "Не верный (нужен Gemini API ключ AIza... из Google AI Studio)");
+        return;
+      }
+
+      state.checkingApi = true;
+      el.connectApiBtn.disabled = true;
+      el.connectApiBtn.textContent = "...";
+
+      let status = "invalid";
+      let failHint = "Не верный";
+      let discovered = [];
+
+      const listCheck = await fetchAvailableGeminiModels(baseUrl, key).catch((err) => ({
+        ok: false,
+        status: 0,
+        errText: String(err && err.message ? err.message : ""),
+        models: [],
+      }));
+
+      if (!listCheck.ok) {
+        if (listCheck.status === 400 || listCheck.status === 401 || listCheck.status === 403) {
+          if (/API_KEY_INVALID|key is not valid|invalid api key|API key not valid/i.test(listCheck.errText)) {
+            status = "invalid";
+            failHint = "Не верный";
+          } else if (/location|region|not supported|permission_denied|billing|disabled/i.test(listCheck.errText)) {
+            status = "error";
+            failHint = "Доступ запрещён (регион/прокси)";
+          } else {
+            status = "invalid";
+            failHint = "Не верный";
+          }
+        } else if (listCheck.status === 429) {
+          status = "connected";
+        } else if (listCheck.status === 0) {
+          status = "error";
+          failHint = "Ошибка сети или нужен прокси URL";
+        }
+      } else {
+        discovered = listCheck.models;
+        if (discovered.length > 0) {
+          status = "connected";
+          state.settings.activeModel = discovered[0];
+        }
+      }
+
+      if (status !== "connected" && status !== "invalid") {
+        const pingPayload = {
+          contents: [{ role: "user", parts: [{ text: "ok" }] }],
+        };
+        const candidates = buildModelCandidateList(discovered);
+
+        for (const model of candidates) {
+          try {
+            const res = await tryGeminiModel(model, key, pingPayload, baseUrl);
+            if (res.ok) {
+              const data = await res.json().catch(() => null);
+              if (data && Array.isArray(data.candidates) && data.candidates.length > 0) {
+                state.settings.activeModel = model;
+                status = "connected";
+                break;
+              }
+            }
+            const errText = await res.text().catch(() => "");
+            if (res.status === 400 || res.status === 401 || res.status === 403) {
+              if (/API_KEY_INVALID|key is not valid|invalid api key|API key not valid/i.test(errText)) {
+                status = "invalid";
+                failHint = "Не верный";
+                break;
+              }
+              failHint = "Доступ запрещён (регион/прокси)";
+              continue;
+            }
+            if (res.status === 429 || /RESOURCE_EXHAUSTED|quota/i.test(errText)) {
+              state.settings.activeModel = model;
+              status = "connected";
+              break;
+            }
+            if (res.status === 404) {
+              continue;
+            }
+          } catch (_) {
+            failHint = "Ошибка сети или нужен прокси URL";
+          }
+        }
+      }
+
+      state.checkingApi = false;
+      el.connectApiBtn.disabled = false;
+      el.connectApiBtn.textContent = "Подключить";
+      state.settings.apiConnected = status === "connected";
+      saveState();
+      renderApiBadge();
+
+      if (status === "connected") {
+        showApiBox(true, "Подключено");
+      } else {
+        showApiBox(false, failHint);
+      }
+    }
+
+    async function askGemini(promptText, chat, options = {}) {
+      const key = cleanApiKey(state.settings.apiKey);
+      if (!key) return null;
+      const modelCfg = currentModel();
+      const isCatPirate = state.settings.style !== "normal";
+      const fastOverride = Boolean(options.fastOverride);
+      const signal = options.signal;
+
+      const memoryItems = [];
+      state.chats.forEach((c) => {
+        if (c.memory && c.memory.name) {
+          memoryItems.push(`Имя пользователя: ${c.memory.name}`);
+        }
+        if (c.memory && Array.isArray(c.memory.notes)) {
+          c.memory.notes.forEach((n) => memoryItems.push(n));
+        }
+      });
+      const uniqueMemory = [...new Set(memoryItems)].slice(-12);
+      const memoryBlock = uniqueMemory.length
+        ? `\nПамять о пользователе и прошлых чатах:\n- ${uniqueMemory.join("\n- ")}`
+        : "";
+
+      let promptInstruction =
+        `Ты — ИИ-ассистент, работающий внутри приложения пользователя на активной модели «${modelCfg.name}» (${modelCfg.desc}). ` +
+        `Твой собеседник — твой разработчик, который создал это приложение и настраивает тебя. ` +
+        `Не утверждай, что ты вымышленный персонаж «Пайрат» — чётко осознавай, что ты ИИ-модель ${modelCfg.name} внутри интерфейса своего разработчика. ` +
+        (isCatPirate
+          ? "Допустим лёгкий, дружелюбный стиль общения без переигрывания. Отвечай на русском языке."
+          : "Отвечай на русском языке спокойно, точно и по делу.") +
+        memoryBlock;
+
+      if (fastOverride) {
+        promptInstruction += " Отвечай максимально быстро и кратко (1-2 предложения), сразу суть.";
+      } else if (modelCfg.id === "p12_flash" || modelCfg.id === "p13_flash_beta") {
+        promptInstruction += " Отвечай очень быстро и коротко (1-2 предложения), сразу по делу.";
+      } else if (modelCfg.id === "p12_smart" || modelCfg.id === "p13_smart_beta") {
+        promptInstruction += " Дай чёткий, собранный и полезный ответ без лишней воды.";
+      } else if (modelCfg.id === "p12_pro") {
+        promptInstruction += " Фокус на точном коде, архитектуре и практичных решениях.";
+      } else if (modelCfg.id === "p_max_10" || modelCfg.id === "p_max_11_beta") {
+        promptInstruction += " Дай максимально глубокий, точный и структурированный ответ.";
+      } else if (modelCfg.isDevCodeMode) {
+        promptInstruction =
+          `Ты ${modelCfg.name} — быстрая и умнейшая модель для разработчика. Ты общаешься напрямую со своим создателем, понимаешь свою архитектуру и активную модель (${modelCfg.name}). Отвечай мгновенно, чётко и по делу.` +
+          memoryBlock;
+      }
+
+      const contents = chat.messages.slice(-12).map((m) => ({
+        role: m.role === "assistant" ? "model" : "user",
+        parts: [{ text: m.text }],
+      }));
+      contents.push({ role: "user", parts: [{ text: promptText }] });
+
+      const baseUrl = normalizeApiBase(state.settings.apiBaseUrl);
+      const modelsToTry = fastOverride
+        ? ["gemini-3.1-flash-lite", "gemini-2.5-flash", "gemini-3.8-flash"]
+        : buildModelCandidateList([]);
+
+      function extractFinalAnswerText(json) {
+        const parts = json?.candidates?.[0]?.content?.parts;
+        if (!Array.isArray(parts) || !parts.length) return "";
+
+        const nonThoughtParts = parts.filter((p) => p && p.thought !== true && typeof p.text === "string");
+        const sourceParts = nonThoughtParts.length ? nonThoughtParts : parts.filter((p) => typeof p.text === "string");
+        let combined = sourceParts.map((p) => p.text).join("\n").trim();
+        if (!combined) return "";
+
+        combined = combined
+          .replace(/<thought>[\s\S]*?<\/thought>/gi, "")
+          .replace(/\[thinking\][\s\S]*?\[\/thinking\]/gi, "")
+          .trim();
+
+        const finalMarker = combined.match(/(?:конечный ответ|итоговый ответ|ответ)\s*[:：]\s*([\s\S]+)$/i);
+        if (finalMarker && finalMarker[1]) {
+          combined = finalMarker[1].trim();
+        } else {
+          const lines = combined.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+          const filteredLines = lines.filter(
+            (l) =>
+              !/^(\*|-|\d+\.)\s*(user says|constraint|acknowledge|express|keep it short|option\s*\d+|thinking|reasoning|draft|анализ|мысли)/i.test(l) &&
+              !/^(the user|i need to|let's respond|response:|thought:|рассуждения:|черновик:)/i.test(l)
+          );
+          if (filteredLines.length) {
+            combined = filteredLines.join("\n").trim();
+          }
+        }
+
+        combined = combined.replace(/^\*+([^*]+)\*+$/gm, "$1").trim();
+        return combined;
+      }
+
+      for (const model of modelsToTry) {
+        if (signal && signal.aborted) {
+          const abortErr = new Error("Aborted");
+          abortErr.name = "AbortError";
+          throw abortErr;
+        }
+        try {
+          const res = await tryGeminiModel(model, key, {
+            contents,
+            systemInstruction: {
+              parts: [{ text: promptInstruction }],
+            },
+            generationConfig: {
+              maxOutputTokens: fastOverride ? 220 : (modelCfg.maxTokens || 512),
+            },
+          }, baseUrl, signal);
+          if (!res.ok) {
+            if (res.status === 404) continue;
+            return null;
+          }
+          const json = await res.json();
+          const reply = extractFinalAnswerText(json);
+          if (reply) {
+            state.settings.activeModel = model;
+            state.settings.apiConnected = true;
+            saveState();
+            return reply;
+          }
+        } catch (err) {
+          if (err && err.name === "AbortError") throw err;
+          continue;
+        }
+      }
+      return null;
+    }
+
+    function firstIntelligence(promptText, chat) {
+      const raw = String(promptText || "").trim();
+      const q = raw.toLowerCase();
+      const mem = chat && chat.memory ? chat.memory : { name: null, notes: [], hintCounter: 0 };
+      const isCatPirate = state.settings.style !== "normal";
+      const modelCfg = currentModel();
+
+      const nameMatch = raw.match(/(?:меня зовут|мое имя|моё имя)\s+([а-яёa-z0-9_-]{2,24})/i);
+      if (nameMatch && nameMatch[1]) {
+        mem.name = nameMatch[1];
+        saveState();
+        return `Запомнил, ${mem.name}. Я на связи, работаю на модели ${modelCfg.name}.`;
+      }
+
+      const noteMatch = raw.match(/^(?:запомни|сохрани в память|заметка)\s*[:,\-]?\s*(.+)$/i);
+      if (noteMatch && noteMatch[1]) {
+        if (!Array.isArray(mem.notes)) mem.notes = [];
+        mem.notes.push(noteMatch[1].trim());
+        saveState();
+        return `Сохранил в память чата: «${noteMatch[1].trim()}».`;
+      }
+
+      if (/(что ты помнишь|мои заметки|память чата|вспомни)/i.test(q)) {
+        const allNotes = [];
+        state.chats.forEach((c) => {
+          if (c.memory && Array.isArray(c.memory.notes)) {
+            c.memory.notes.forEach((n) => allNotes.push(n));
+          }
+        });
+        if (!allNotes.length) {
+          return "В памяти пока пусто. Напиши «Запомни: ...», и я сохраню это между чатами.";
+        }
+        return "Я помню:\n• " + allNotes.slice(-6).join("\n• ");
+      }
+
+      const mathCandidate = raw
+        .replace(/,/g, ".")
+        .replace(/×/g, "*")
+        .replace(/÷/g, "/")
+        .match(/([0-9]+(?:\.[0-9]+)?(?:\s*[+\-*/]\s*[0-9]+(?:\.[0-9]+)?)+)/);
+      if (mathCandidate && mathCandidate[1]) {
+        try {
+          const expr = mathCandidate[1].replace(/\s+/g, "");
+          if (/^[0-9+\-*/().]+$/.test(expr)) {
+            const val = Function('"use strict"; return (' + expr + ')')();
+            if (typeof val === "number" && Number.isFinite(val)) {
+              const formatted = Number.isInteger(val) ? String(val) : String(Number(val.toFixed(6)));
+              return `Ответ: ${formatted}.`;
+            }
+          }
+        } catch (_) {}
+      }
+
+      if (/\b(время|который час|дата|какой сегодня день)\b/i.test(q)) {
+        const now = new Date();
+        const timeStr = now.toLocaleTimeString("ru-RU", { hour: "2-digit", minute: "2-digit" });
+        const dateStr = now.toLocaleDateString("ru-RU", { day: "numeric", month: "long", year: "numeric" });
+        return `Сейчас ${timeStr}, ${dateStr}.`;
+      }
+
+      if (/\b(api|апи|ключ|подключ)\b/i.test(q)) {
+        return API_GUIDE;
+      }
+
+      if (/^(привет|здарова|ку|хай|добрый день|доброе утро|добрый вечер|салют)\b/i.test(q)) {
+        const prefix = mem.name ? `${mem.name}, ` : "";
+        return `${prefix}привет! Я на связи на модели ${modelCfg.name}. Что делаем?`;
+      }
+
+      if (/^(ну|ну что|ага|угу|ок|окей|понял|ясно|го)\b/i.test(q)) {
+        const lines = isCatPirate
+          ? ["На связи, слушаю тебя.", "Жду следующую задачу.", "Слушаю внимательно. Какой план?"]
+          : ["Слушаю. С чем помочь?", "Готов к задаче. Что делаем?", "На связи. Какой вопрос?"];
+        return lines[(mem.hintCounter || 0) % lines.length];
+      }
+
+      if (/(хрома|туп|тормоз|плох|косо|слом|баг)/i.test(q)) {
+        return isCatPirate
+          ? "Без API я работаю на локальном движке. Подключи ключ в меню слева для более сильных ответов."
+          : "Без подключённого API я работаю на базовом движке. Подключите ключ в меню слева для умных ответов.";
+      }
+
+      if (/(как дела|как ты|чё как|чо как|как настроение)/i.test(q)) {
+        return `Всё стабильно, работаю на модели ${modelCfg.name}. Чем помочь, разработчик?`;
+      }
+
+      if (modelCfg && modelCfg.isDevCodeMode) {
+        return `Активна модель ${modelCfg.name}. Я вижу, что ты мой разработчик: память чатов работает, переключение моделей и коды доступа (${SUB_CODE} / ${DEV_CODE}) активны.`;
+      }
+
+      mem.hintCounter = (mem.hintCounter || 0) + 1;
+      saveState();
+
+      const includeApiNote = !state.settings.apiConnected && mem.hintCounter % 3 === 0;
+      const fallbackPool = isCatPirate
+        ? [
+            "Коротко сформулируй цель — подберу решение.",
+            "Принято. Напиши конкретнее, что сделать или посчитать.",
+            "Держу фокус. Какой итог нужен?",
+          ]
+        : [
+            "Уточните задачу в паре слов, и я дам прямой ответ.",
+            "Принято. Какой результат вам нужен?",
+            "Сформулируйте запрос точнее — разберём.",
+          ];
+
+      const baseReply = fallbackPool[mem.hintCounter % fallbackPool.length];
+      return includeApiNote
+        ? `${baseReply} Подключите API в меню слева, чтобы ответы были умнее.`
+        : baseReply;
+    }
+
+    function wantsInteractiveCode(text) {
+      const q = (text || "").toLowerCase();
+      return /(напиши|сделай|создай|открой|покажи).*(код|калькулятор|таймер|кликер|игр|кнопк|виджет)/i.test(q);
+    }
+
+    function asksAboutModel(text) {
+      const q = (text || "").toLowerCase();
+      return /(какая|твоя|твою|кто ты|на какой|какой)\s*(у тебя\s*)?(модель|верси|система|движок|ии)/i.test(q);
+    }
+
+    function wantsFastReply(text) {
+      const q = (text || "").toLowerCase();
+      return /(быстр(ый|о|ее)|коротк(ий|о)|кратк(ий|о)|сразу|моментальн)/i.test(q);
+    }
+
+    function buildWidgetHtml(promptText) {
+      const closeTag = "</scr" + "ipt>";
+      return `<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #09090b; color: #f4f4f5; font-family: system-ui, sans-serif; padding: 16px; }
+    .calc { width: 100%; max-width: 300px; padding: 16px; border-radius: 20px; background: #111114; border: 1px solid #27272a; box-shadow: 0 20px 40px rgba(0,0,0,0.45); }
+    .history { min-height: 20px; margin-bottom: 6px; text-align: right; font-size: 12px; color: #a1a1aa; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .screen { background: #09090b; border: 1px solid #27272a; border-radius: 14px; padding: 14px 12px; text-align: right; font-size: 28px; font-weight: 700; margin-bottom: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-height: 60px; cursor: pointer; transition: border-color 0.2s; }
+    .screen:hover { border-color: #3f3f46; }
+    .copied-hint { text-align: center; font-size: 11px; color: #34d399; min-height: 16px; margin-top: 8px; opacity: 0; transition: opacity 0.2s; }
+    .copied-hint.show { opacity: 1; }
+    .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+    button { height: 48px; border-radius: 12px; border: 1px solid #27272a; background: #18181d; color: #f4f4f5; font-size: 17px; font-weight: 600; cursor: pointer; touch-action: manipulation; }
+    button:active { transform: scale(0.96); }
+    button.op { background: #27272a; color: #38bdf8; }
+    button.clear { background: #3f1d24; color: #fda4af; border-color: #7f1d1d; }
+    button.eq { background: #f4f4f5; color: #09090b; border-color: #f4f4f5; }
+  </style>
+</head>
+<body>
+  <div class="calc">
+    <div id="hist" class="history"></div>
+    <div id="scr" class="screen" title="Нажмите, чтобы скопировать">0</div>
+    <div id="pad" class="grid"></div>
+    <div id="hint" class="copied-hint">Скопировано</div>
+  </div>
+  <script>
+    const keys = [
+      "C", "⌫", "/", "*",
+      "7", "8", "9", "-",
+      "4", "5", "6", "+",
+      "1", "2", "3", "=",
+      "0", ".", "(", ")"
+    ];
+    const scr = document.getElementById("scr");
+    const hist = document.getElementById("hist");
+    const pad = document.getElementById("pad");
+    const hint = document.getElementById("hint");
+    let expr = "0";
+    let hintTimer = null;
+
+    function render() {
+      scr.textContent = expr || "0";
+    }
+
+    function normalizeZeros(str) {
+      return str.replace(/(^|[+\\-*/(])0+(?=\\d)/g, "$1");
+    }
+
+    function compute() {
+      if (!expr) return;
+      try {
+        const sanitized = normalizeZeros(expr.replace(/[^0-9+\\-*/().]/g, ""));
+        if (!sanitized) return;
+        const result = Function('"use strict"; return (' + sanitized + ')')();
+        if (typeof result === "number" && Number.isFinite(result)) {
+          hist.textContent = sanitized + " =";
+          expr = String(Number(result.toFixed(8)));
+        } else {
+          expr = "0";
+          scr.textContent = "Ошибка";
+          return;
+        }
+      } catch (_) {
+        expr = "0";
+        scr.textContent = "Ошибка";
+        return;
+      }
+      render();
+    }
+
+    scr.addEventListener("click", () => {
+      const val = scr.textContent || "0";
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(val).catch(() => {});
+      }
+      hint.classList.add("show");
+      if (hintTimer) clearTimeout(hintTimer);
+      hintTimer = setTimeout(() => hint.classList.remove("show"), 1100);
+    });
+
+    keys.forEach((k) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.textContent = k;
+      if (k === "=") b.className = "eq";
+      else if (k === "C") b.className = "clear";
+      else if (["/", "*", "-", "+", "⌫"].includes(k)) b.className = "op";
+      b.addEventListener("click", () => {
+        if (k === "C") {
+          expr = "0";
+          hist.textContent = "";
+          render();
+          return;
+        }
+        if (k === "⌫") {
+          expr = expr.length > 1 ? expr.slice(0, -1) : "0";
+          render();
+          return;
+        }
+        if (k === "=") {
+          compute();
+          return;
+        }
+        const isOp = ["+", "-", "*", "/"].includes(k);
+        const isDigit = /^[0-9]$/.test(k);
+        if (isOp) {
+          if (["+", "-", "*", "/"].includes(expr.slice(-1))) {
+            expr = expr.slice(0, -1) + k;
+          } else {
+            expr += k;
+          }
+        } else if (isDigit) {
+          if (expr === "0") {
+            expr = k;
+          } else {
+            expr = normalizeZeros(expr + k);
+          }
+        } else if (k === ".") {
+          const lastNum = expr.split(/[+\\-*/()]/).pop() || "";
+          if (!lastNum.includes(".")) {
+            expr += lastNum === "" ? "0." : ".";
+          }
+        } else {
+          expr = expr === "0" ? k : expr + k;
+        }
+        render();
+      });
+      pad.appendChild(b);
+    });
+  ${closeTag}
+</body>
+</html>`;
+    }
+
+    function openPreview(html, title) {
+      el.previewTitle.textContent = title || "Предпросмотр";
+      el.previewFrame.srcdoc = html;
+      el.previewSource.textContent = html;
+      el.previewFrame.classList.remove("hidden");
+      el.previewSource.classList.add("hidden");
+      el.switchCodeBtn.textContent = "Код";
+      el.previewModal.classList.remove("hidden");
+      el.previewModal.classList.add("flex");
+    }
+
+    function closePreview() {
+      el.previewModal.classList.add("hidden");
+      el.previewModal.classList.remove("flex");
+      el.previewFrame.srcdoc = "";
+    }
+
+    function renderChats() {
+      el.chatsContainer.innerHTML = "";
+      const list = [...state.chats].sort((a, b) => b.updatedAt - a.updatedAt);
+
+      list.forEach((c) => {
+        const active = c.id === state.activeId;
+        const row = document.createElement("div");
+        row.className = `flex items-center justify-between gap-1 rounded-xl px-2.5 py-2 text-xs cursor-pointer ${
+          active ? "bg-surface-850 text-white border border-zinc-700/80" : "text-zinc-400 hover:bg-surface-850/60 hover:text-zinc-200"
+        }`;
+
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "min-w-0 flex-1 truncate text-left font-medium";
+        btn.textContent = c.title || "Новый чат";
+        btn.onclick = () => {
+          state.activeId = c.id;
+          saveState();
+          renderChats();
+          renderMessages();
+          if (window.innerWidth < 768) setDrawer(false);
+        };
+
+        const del = document.createElement("button");
+        del.type = "button";
+        del.ariaLabel = "Удалить чат";
+        del.className = "rounded p-1 text-zinc-500 hover:bg-red-950/50 hover:text-red-300";
+        del.innerHTML = `<svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg>`;
+        del.onclick = (ev) => {
+          ev.stopPropagation();
+          state.chats = state.chats.filter((x) => x.id !== c.id);
+          if (!state.chats.length) {
+            const fresh = makeChat();
+            state.chats = [fresh];
+            state.activeId = fresh.id;
+          } else if (state.activeId === c.id) {
+            state.activeId = state.chats[0].id;
+          }
+          saveState();
+          renderChats();
+          renderMessages();
+        };
+
+        row.appendChild(btn);
+        row.appendChild(del);
+        el.chatsContainer.appendChild(row);
+      });
+    }
+
+    function createMessageNode(msg) {
+      const isUser = msg.role === "user";
+      const wrap = document.createElement("div");
+      wrap.className = `msg-enter flex ${isUser ? "justify-end" : "justify-start"}`;
+
+      const inner = document.createElement("div");
+      inner.className = `flex max-w-[88%] sm:max-w-[78%] items-start gap-2.5 ${isUser ? "flex-row-reverse" : ""}`;
+
+      const avatar = document.createElement("div");
+      if (isUser) {
+        avatar.className = "mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-zinc-700 bg-surface-850 text-[11px] font-medium text-zinc-300";
+        avatar.textContent = "Вы";
+      } else {
+        avatar.className = "mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-zinc-800 bg-surface-950";
+        avatar.innerHTML = PAIRAT_LOGO_SVG;
+      }
+
+      const col = document.createElement("div");
+      col.className = "flex min-w-0 flex-1 flex-col gap-1.5";
+
+      if (!isUser && msg.isSystemError) {
+        const errCard = document.createElement("div");
+        errCard.className = "rounded-2xl rounded-tl-sm border border-red-900/80 bg-red-950/35 px-3.5 py-3 text-sm text-red-100 space-y-2";
+        errCard.innerHTML = `
+          <div class="flex items-center gap-2.5">
+            <span class="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-red-800/70 bg-surface-950" aria-hidden="true">
+              <svg class="h-9 w-9" viewBox="0 0 48 48" fill="none">
+                <path d="M10 14L16 20L10 25" stroke="#fb923c" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+                <path d="M38 14L32 20L38 25" stroke="#fb923c" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+                <ellipse cx="24" cy="21" rx="10" ry="8.5" fill="#f97316" />
+                <path d="M19.5 19.5L22 21L19.5 22.5" stroke="#18181b" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+                <path d="M28.5 19.5L26 21L28.5 22.5" stroke="#18181b" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+                <path d="M21 25.5C22.5 24.3 25.5 24.3 27 25.5" stroke="#18181b" stroke-width="1.6" stroke-linecap="round" />
+                <ellipse cx="24" cy="33.5" rx="9" ry="3.4" fill="#65a30d" />
+                <path d="M15 33.5L11.5 30.8L12.5 33.5L11.5 36.2Z" fill="#4d7c0f" />
+                <path d="M21 31.2L22.5 33.5L21 35.8" stroke="#ecfccb" stroke-width="1.2" stroke-linecap="round" />
+                <path d="M25.5 31.2L27 33.5L25.5 35.8" stroke="#ecfccb" stroke-width="1.2" stroke-linecap="round" />
+              </svg>
+            </span>
+            <div class="min-w-0">
+              <div class="text-xs font-bold uppercase tracking-wide text-red-300">Ошибка системы PAIRAT</div>
+              <div class="text-xs text-red-200/90">Грустный котик кусает невкусную рыбу — что-то пошло не так.</div>
+            </div>
+          </div>
+          <div class="rounded-xl border border-red-900/60 bg-surface-950/70 px-3 py-2 text-xs leading-relaxed text-zinc-200 whitespace-pre-wrap break-words"></div>
+        `;
+        const detailEl = errCard.lastElementChild;
+        if (detailEl) detailEl.textContent = msg.text;
+        col.appendChild(errCard);
+      } else {
+        const bubble = document.createElement("div");
+        bubble.className = isUser
+          ? "rounded-2xl rounded-tr-sm border border-zinc-700/80 bg-surface-850 px-3.5 py-2.5 text-sm leading-relaxed text-zinc-100 whitespace-pre-wrap break-words"
+          : "rounded-2xl rounded-tl-sm border border-zinc-800 bg-surface-900 px-3.5 py-2.5 text-sm leading-relaxed text-zinc-100 whitespace-pre-wrap break-words";
+        bubble.textContent = msg.text;
+        col.appendChild(bubble);
+      }
+
+      if (!isUser && msg.previewHtml) {
+        const previewBtn = document.createElement("button");
+        previewBtn.type = "button";
+        previewBtn.className = "inline-flex items-center gap-1.5 rounded-xl border border-zinc-700 bg-surface-850 px-3 py-1.5 text-xs font-medium text-white hover:bg-surface-800 transition-colors";
+        previewBtn.textContent = "Открыть предпросмотр";
+        previewBtn.onclick = () => openPreview(msg.previewHtml, msg.previewTitle || "Предпросмотр");
+        col.appendChild(previewBtn);
+      }
+
+      inner.appendChild(avatar);
+      inner.appendChild(col);
+      wrap.appendChild(inner);
+      return wrap;
+    }
+
+    function stopElapsedTimer() {
+      if (state.elapsedTimerId) {
+        clearInterval(state.elapsedTimerId);
+        state.elapsedTimerId = null;
+      }
+    }
+
+    function addTypingIndicator(showLiveSeconds) {
+      removeTypingIndicator();
+      stopElapsedTimer();
+      state.currentElapsedSec = 0;
+
+      const row = document.createElement("div");
+      row.id = "typingIndicator";
+      row.className = "msg-enter flex flex-col items-start gap-1";
+
+      if (showLiveSeconds) {
+        const topMeta = document.createElement("div");
+        topMeta.className = "flex w-full max-w-[88%] sm:max-w-[78%] justify-end pl-9";
+        const timerSpan = document.createElement("span");
+        timerSpan.id = "liveProcessingTimer";
+        timerSpan.className = "text-[10px] font-medium text-amber-300/90 tabular-nums";
+        timerSpan.textContent = "0.0 сек";
+        topMeta.appendChild(timerSpan);
+        row.appendChild(topMeta);
+      }
+
+      const mainRow = document.createElement("div");
+      mainRow.className = "flex items-center gap-2.5";
+
+      const avatar = document.createElement("div");
+      avatar.className = "flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-zinc-800 bg-surface-950";
+      avatar.innerHTML = PAIRAT_LOGO_SVG;
+
+      const dots = document.createElement("div");
+      dots.className = "inline-flex items-center gap-1.5 rounded-2xl rounded-tl-sm border border-zinc-800 bg-surface-900 px-4 py-3";
+      dots.innerHTML = `<span class="dot-1 h-1.5 w-1.5 rounded-full bg-zinc-300"></span><span class="dot-2 h-1.5 w-1.5 rounded-full bg-zinc-300"></span><span class="dot-3 h-1.5 w-1.5 rounded-full bg-zinc-300"></span>`;
+
+      mainRow.appendChild(avatar);
+      mainRow.appendChild(dots);
+      row.appendChild(mainRow);
+
+      const fasterBtn = document.createElement("button");
+      fasterBtn.id = "fasterReplyBtn";
+      fasterBtn.type = "button";
+      fasterBtn.className = "hidden ml-9 rounded-xl border border-amber-700/70 bg-amber-950/50 px-3 py-1.5 text-xs font-medium text-amber-200 hover:bg-amber-900/60 transition-colors";
+      fasterBtn.textContent = "Получить более быстрый ответ";
+      fasterBtn.onclick = () => {
+        state.fasterReplyRequested = true;
+        const liveEl = document.getElementById("liveProcessingTimer");
+        if (liveEl) {
+          liveEl.textContent = "Переключаю на быстрый ответ...";
+        }
+        if (state.activeAbortController) {
+          state.activeAbortController.abort();
+        }
+      };
+      row.appendChild(fasterBtn);
+
+      el.messagesList.appendChild(row);
+      scrollToBottom();
+
+      const startedAt = performance.now();
+      state.elapsedTimerId = setInterval(() => {
+        state.currentElapsedSec = (performance.now() - startedAt) / 1000;
+        const liveEl = document.getElementById("liveProcessingTimer");
+        if (liveEl) {
+          liveEl.textContent = `${state.currentElapsedSec.toFixed(1)} сек`;
+        }
+        if (state.currentElapsedSec >= 60) {
+          const btn = document.getElementById("fasterReplyBtn");
+          if (btn && btn.classList.contains("hidden")) {
+            btn.classList.remove("hidden");
+            scrollToBottom();
+          }
+        }
+      }, 100);
+    }
+
+    function removeTypingIndicator() {
+      stopElapsedTimer();
+      const node = document.getElementById("typingIndicator");
+      if (node) node.remove();
+    }
+
+    function renderMessages() {
+      const chat = activeChat();
+      el.messagesList.innerHTML = "";
+      if (!chat.messages.length) {
+        el.emptyState.classList.remove("hidden");
+      } else {
+        el.emptyState.classList.add("hidden");
+        chat.messages.forEach((m) => el.messagesList.appendChild(createMessageNode(m)));
+      }
+      scrollToBottom();
+    }
+
+    function scrollToBottom() {
+      requestAnimationFrame(() => {
+        el.messagesArea.scrollTop = el.messagesArea.scrollHeight;
+      });
+    }
+
+    function resizeTextarea() {
+      el.messageInput.style.height = "auto";
+      el.messageInput.style.height = `${Math.min(el.messageInput.scrollHeight, 128)}px`;
+    }
+
+    function lockViewportSize() {
+      try {
+        const vv = window.visualViewport;
+        const height = vv ? Math.round(vv.height) : window.innerHeight;
+        const width = vv ? Math.round(vv.width) : window.innerWidth;
+        if (el.appShell && height > 0 && width > 0) {
+          el.appShell.style.height = `${height}px`;
+          el.appShell.style.width = `${width}px`;
+        }
+        window.scrollTo(0, 0);
+        document.documentElement.scrollLeft = 0;
+        document.body.scrollLeft = 0;
+      } catch (_) {}
+    }
+
+    async function handleSendMessage(rawText) {
+      const text = String(rawText || "").trim();
+      if (!text || state.busy) return;
+
+      const chat = activeChat();
+      el.emptyState.classList.add("hidden");
+
+      const userMsg = { role: "user", text };
+      chat.messages.push(userMsg);
+      if (chat.messages.length === 1 && chat.title === "Новый чат") {
+        chat.title = text.length > 28 ? text.slice(0, 28).trim() + "…" : text;
+      }
+      saveState();
+      renderChats();
+      el.messagesList.appendChild(createMessageNode(userMsg));
+      scrollToBottom();
+
+      const modelCfg = currentModel();
+      const showTimer = !modelCfg.isFlash;
+      const startedAt = performance.now();
+
+      state.fasterReplyRequested = false;
+      state.activeAbortController = new AbortController();
+
+      setBusyState(true);
+      addTypingIndicator(showTimer);
+
+      const needPreview = wantsInteractiveCode(text);
+      const isModelQuestion = asksAboutModel(text);
+      const userAskedFast = wantsFastReply(text);
+      const pureGeminiMode = state.settings.engineMode !== "first_ai";
+      const minWaitMs = userAskedFast || modelCfg.isFlash ? 80 : modelCfg.id === "p12_smart" ? 200 : 280;
+      const minWait = new Promise((r) => setTimeout(r, minWaitMs));
+
+      let geminiText = null;
+      let systemErrorDetail = "";
+      let wasStoppedByUser = false;
+
+      async function runFastFallbackOrGemini() {
+        state.fasterReplyRequested = false;
+        try {
+          state.activeAbortController = new AbortController();
+          const fastRes = await askGemini(text, chat, {
+            fastOverride: true,
+            signal: state.activeAbortController.signal,
+          });
+          if (fastRes) return fastRes;
+        } catch (fastErr) {
+          if (fastErr && fastErr.name === "AbortError") {
+            throw fastErr;
+          }
+        }
+        return firstIntelligence(text, chat);
+      }
+
+      try {
+        if (isModelQuestion) {
+          geminiText = `Сейчас активна модель ${modelCfg.name} (${modelCfg.desc}).`;
+          await minWait;
+        } else {
+          const [resText] = await Promise.all([
+            needPreview
+              ? Promise.resolve(null)
+              : askGemini(text, chat, {
+                  fastOverride: userAskedFast || modelCfg.id === "tha_pairat",
+                  signal: state.activeAbortController.signal,
+                }),
+            minWait,
+          ]);
+          geminiText = resText;
+          if (!needPreview && pureGeminiMode && !geminiText) {
+            geminiText = firstIntelligence(text, chat);
+          }
+        }
+      } catch (err) {
+        if (err && err.name === "AbortError") {
+          if (state.fasterReplyRequested) {
+            try {
+              geminiText = await runFastFallbackOrGemini();
+            } catch (retryErr) {
+              if (retryErr && retryErr.name === "AbortError") {
+                wasStoppedByUser = true;
+              } else {
+                systemErrorDetail = "Не удалось получить быстрый ответ.";
+              }
+            }
+          } else {
+            wasStoppedByUser = true;
+          }
+        } else {
+          systemErrorDetail =
+            "Сбой в системе PAIRAT при обработке запроса: " +
+            String(err && err.message ? err.message : "неизвестная ошибка") +
+            ". Попробуйте повторить запрос или сменить модель.";
+        }
+      } finally {
+        state.activeAbortController = null;
+      }
+
+      const elapsedSec = Math.max(0.1, (performance.now() - startedAt) / 1000);
+      let replyText = "";
+      let previewHtml = null;
+      let previewTitle = "Предпросмотр";
+      let isSystemError = false;
+
+      if (wasStoppedByUser) {
+        replyText = "Ответ прерван.";
+      } else if (needPreview) {
+        previewHtml = buildWidgetHtml(text);
+        previewTitle = /таймер/i.test(text) ? "Таймер" : "Калькулятор";
+        replyText = "Собрал код и открыл предпросмотр.";
+      } else if (systemErrorDetail) {
+        replyText = systemErrorDetail;
+        isSystemError = true;
+      } else if (pureGeminiMode) {
+        replyText = geminiText || "";
+      } else {
+        replyText = geminiText || firstIntelligence(text, chat);
+      }
+
+      removeTypingIndicator();
+      setBusyState(false);
+
+      const botMsg = {
+        role: "assistant",
+        text: replyText,
+        previewHtml,
+        previewTitle,
+        isSystemError,
+        elapsedSec: showTimer && !wasStoppedByUser ? elapsedSec : null,
+      };
+      chat.messages.push(botMsg);
+      chat.updatedAt = Date.now();
+      saveState();
+      renderChats();
+
+      el.messagesList.appendChild(createMessageNode(botMsg));
+      scrollToBottom();
+
+      if (previewHtml) {
+        openPreview(previewHtml, previewTitle);
+      }
+    }
+
+    el.openDrawerBtn.onclick = () => setDrawer(true);
+    el.closeDrawerBtn.onclick = () => setDrawer(false);
+    el.drawerBackdrop.onclick = () => setDrawer(false);
+
+    if (el.openSubSettingsBtn) {
+      el.openSubSettingsBtn.onclick = () => setSettingsTab("secret");
+    }
+    if (el.backFromSubSettingsBtn) {
+      el.backFromSubSettingsBtn.onclick = () => setSettingsTab("general");
+    }
+    el.disableSubBtn.onclick = disableSubscription;
+    el.factoryResetBtn.onclick = () => el.factoryResetConfirmBox.classList.remove("hidden");
+    el.cancelFactoryResetBtn.onclick = () => el.factoryResetConfirmBox.classList.add("hidden");
+    el.confirmFactoryResetBtn.onclick = factoryResetAll;
+
+    if (el.stopBtn) {
+      el.stopBtn.onclick = () => {
+        if (state.activeAbortController) {
+          state.fasterReplyRequested = false;
+          state.activeAbortController.abort();
+        }
+      };
+    }
+
+    el.engineModeSelect.onchange = () => {
+      state.settings.engineMode = el.engineModeSelect.value;
+      saveState();
+    };
+
+    el.threeDotsModelBtn.onclick = () => {
+      toggleModelDrawer();
+    };
+
+    function applySliderIndexFromClientX(clientX, animate) {
+      if (!el.sliderTrackContainer) return;
+      const rect = el.sliderTrackContainer.getBoundingClientRect();
+      if (!rect || rect.width <= 0) return;
+      const ratio = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+      const unlocked = getUnlockedModels();
+      const maxIdx = Math.max(0, unlocked.length - 1);
+      const nextIdx = Math.round(ratio * maxIdx);
+      const prevIdx = Number(el.modelSlider.value) || 0;
+      el.modelSlider.value = String(nextIdx);
+      state.settings.modelId = unlocked[nextIdx].id;
+      saveState();
+      renderModelSelectorUI(Boolean(animate && nextIdx !== prevIdx));
+    }
+
+    let isDraggingSlider = false;
+    if (el.sliderTrackContainer) {
+      el.sliderTrackContainer.addEventListener("pointerdown", (e) => {
+        isDraggingSlider = true;
+        try {
+          el.sliderTrackContainer.setPointerCapture(e.pointerId);
+        } catch (_) {}
+        applySliderIndexFromClientX(e.clientX, true);
+      });
+      el.sliderTrackContainer.addEventListener("pointermove", (e) => {
+        if (!isDraggingSlider) return;
+        applySliderIndexFromClientX(e.clientX, true);
+      });
+      const stopSliderDrag = (e) => {
+        if (!isDraggingSlider) return;
+        isDraggingSlider = false;
+        try {
+          if (e && typeof e.pointerId === "number") {
+            el.sliderTrackContainer.releasePointerCapture(e.pointerId);
+          }
+        } catch (_) {}
+      };
+      el.sliderTrackContainer.addEventListener("pointerup", stopSliderDrag);
+      el.sliderTrackContainer.addEventListener("pointercancel", stopSliderDrag);
+    }
+
+    el.modelSlider.oninput = () => {
+      const unlocked = getUnlockedModels();
+      const idx = Math.max(0, Math.min(unlocked.length - 1, Number(el.modelSlider.value) || 0));
+      state.settings.modelId = unlocked[idx].id;
+      saveState();
+      renderModelSelectorUI(true);
+    };
+
+    if (el.pairatTierSelect) {
+      el.pairatTierSelect.onchange = handleTierSelectionChange;
+    }
+
+    el.applyCodeBtn.onclick = applyAccessCode;
+    el.accessCodeInput.onkeydown = (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        applyAccessCode();
+      }
+    };
+
+    el.chatForm.onsubmit = (e) => {
+      e.preventDefault();
+      const val = el.messageInput.value;
+      if (!val.trim()) return;
+      el.messageInput.value = "";
+      resizeTextarea();
+      handleSendMessage(val);
+    };
+
+    document.querySelectorAll(".quick-prompt").forEach((btn) => {
+      btn.onclick = () => {
+        const p = btn.getAttribute("data-prompt");
+        if (p) handleSendMessage(p);
+      };
+    });
+
+    el.switchCodeBtn.onclick = () => {
+      const codeVisible = !el.previewSource.classList.contains("hidden");
+      if (codeVisible) {
+        el.previewSource.classList.add("hidden");
+        el.previewFrame.classList.remove("hidden");
+        el.switchCodeBtn.textContent = "Код";
+      } else {
+        el.previewFrame.classList.add("hidden");
+        el.previewSource.classList.remove("hidden");
+        el.switchCodeBtn.textContent = "Превью";
+      }
+    };
+
+    el.closePreviewBtn.onclick = closePreview;
+    el.previewModal.onclick = (e) => {
+      if (e.target === el.previewModal) closePreview();
+    };
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        if (!el.previewModal.classList.contains("hidden")) closePreview();
+        else setDrawer(false);
+      }
+    });
+
+    window.addEventListener("resize", lockViewportSize);
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener("resize", lockViewportSize);
+      window.visualViewport.addEventListener("scroll", lockViewportSize);
+    }
+
+    el.engineModeSelect.value = state.settings.engineMode || "gemini_only";
+    el.rgbToggle.checked = Boolean(state.settings.rgbGlow);
+    el.styleSelect.value = state.settings.style || "cat_pirate";
+    el.styleHint.textContent = STYLE_NAMES[state.settings.style] || "Кот пират";
+    el.apiKeyInput.value = state.settings.apiKey || DEFAULT_EMBEDDED_API_KEY;
+    el.apiBaseInput.value = state.settings.apiBaseUrl || "";
+    renderAccessBadge();
+    renderModelSelectorUI(false);
+    renderApiBadge();
+    renderChats();
+    renderMessages();
+    setBusyState(false);
+    lockViewportSize();
+  </script>
+</body>
+</html>
